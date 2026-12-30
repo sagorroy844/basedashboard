@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base Dashboard — basedashboard.me</title>
+<meta name="description" content="Live Base network numbers: transactions, active addresses, TVL, stablecoins, fees, DEX volume and top apps by fees.">
+<link rel="icon" href="assets/Base_square_blue.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo-morph" href="#" aria-label="Base Dashboard home">
+    <img class="logo-square" src="assets/Base_square_blue.svg" alt="Base">
+    <img class="logo-mark" src="assets/Base_basemark_blue.svg" alt="">
+  </a>
+  <div class="top-controls">
+    <label class="sr" for="langSel">Language</label>
+    <select id="langSel" aria-label="Language">
+      <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
+      <option value="zh">中文</option><option value="ko">한국어</option><option value="es">Español</option>
+      <option value="ja">日本語</option><option value="ar">العربية</option><option value="pt">Português</option>
+      <option value="fr">Français</option>
+    </select>
+    <button id="themeBtn" type="button">Dark</button>
+    <button id="refreshBtn" type="button" data-i18n="refresh">Refresh</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="live-strip" id="liveStrip"><span class="dot"></span><span id="liveText" data-i18n="liveLoading">Live block and gas loading…</span></div>
+
+  <nav class="tabs" role="tablist">
+    <button id="tabDash" class="tab active" type="button" data-i18n="dashboard">Dashboard</button>
+    <button id="tabWeekly" class="tab" type="button" data-i18n="weekly">Weekly recap</button>
+  </nav>
+
+  <p id="status" class="status" role="status"></p>
+
+  <main id="viewDash">
+    <section class="section hero-sec">
+      <h1 data-i18n="heroH">Base in numbers</h1>
+      <p class="sub" data-i18n="heroSub">The latest final day beside today so far, live.</p>
+      <div class="hero-grid">
+        <div class="hero-card">
+          <div class="label" id="heroFinalLabel">Transactions · final day</div>
+          <div class="hero-num" id="heroFinal">—</div>
+          <div class="delta" id="heroDelta"></div>
+        </div>
+        <div class="hero-card blue">
+          <div class="label" data-i18n="todayEst">Today so far · live estimate</div>
+          <div class="hero-num" id="heroLive">—</div>
+          <div class="delta light" data-i18n="todayEstNote">Estimate from hourly data plus new blocks. Official total comes later.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 data-i18n="keyH">Key numbers</h2>
+      <p class="sub" data-i18n="keySub">Latest final day unless a card says otherwise.</p>
+      <div class="cards" id="metricCards"></div>
+    </section>
+
+    <section class="section">
+      <div class="sec-head">
+        <div><h2 data-i18n="chartH">Base over time</h2><p class="sub" data-i18n="chartSub">Pick a metric and range. 2D and 3D are yours to switch.</p></div>
+      </div>
+      <div class="controls" id="mainControls">
+        <select id="metricSel" aria-label="Metric">
+          <option value="txcount">Transactions</option><option value="daa">Active addresses</option>
+          <option value="tvl">TVL / Total value secured</option><option value="stables_mcap">Stablecoins</option>
+          <option value="fees">Chain fees</option><option value="txcosts">Median tx cost</option>
+          <option value="throughput">Gas per second</option><option value="app_revenue">App fees</option>
+        </select>
+        <div class="seg ranges" data-chart="main"></div>
+        <div class="seg mode" data-chart="main"><button data-mode="2d">2D</button><button data-mode="3d">3D</button></div>
+      </div>
+      <p class="note" id="mainNote"></p>
+      <div class="chart-box" id="mainBox"><canvas id="mainCanvas"></canvas><div class="chart-tip" id="mainTip"></div></div>
+    </section>
+
+    <section class="section">
+      <h2 data-i18n="compH">Daily transactions vs other chains</h2>
+      <p class="sub" data-i18n="compSub">Base against Ethereum, Arbitrum, Optimism and Polygon. In 3D, smallest in front, Base tallest at the back.</p>
+      <div class="controls" id="compControls">
+        <div class="seg ranges" data-chart="comp"></div>
+        <div class="seg mode" data-chart="comp"><button data-mode="2d">2D</button><button data-mode="3d">3D</button></div>
+      </div>
+      <div class="legend" id="compLegend"></div>
+      <div class="chart-box" id="compBox"><canvas id="compCanvas"></canvas><div class="chart-tip" id="compTip"></div></div>
+    </section>
+
+    <section class="section">
+      <h2 data-i18n="appsH">Top apps by fees</h2>
+      <p class="sub" id="appsSub">Every app with fees circles Base. Circle size = fees. Tap an app for details.</p>
+      <div class="controls">
+        <div class="seg periods" id="mapPeriods"></div>
+        <div class="seg mode" id="mapMode"><button data-mode="2d">2D</button><button data-mode="3d">3D</button></div>
+        <input id="appSearch" type="search" placeholder="Search apps" aria-label="Search apps">
+        <button id="showAllBtn" type="button" data-i18n="showAll">Show all apps</button>
+      </div>
+      <p class="note" id="appsCount"></p>
+      <div class="orbit" id="orbit">
+        <div class="orbit-plane" id="orbitPlane"></div>
+        <img class="orbit-centre" src="assets/Base_square_blue.svg" alt="Base">
+      </div>
+      <div class="app-detail" id="appDetail" hidden></div>
+      <div class="all-apps" id="allApps" hidden></div>
+
+      <h3 class="list-h" id="listH">Top 10 apps</h3>
+      <div class="controls"><div class="seg periods" id="listPeriods"></div></div>
+      <ol class="top10" id="top10"></ol>
+    </section>
+
+    <section class="section">
+      <h2 data-i18n="mileH">Milestone</h2>
+      <p class="sub" data-i18n="mileSub">Total Base transactions toward the next billion.</p>
+      <div class="mile"><div class="mile-bar"><div id="mileFill"></div></div><p id="mileText">—</p></div>
+    </section>
+
+    <section class="section">
+      <h2 data-i18n="postH">Copy daily post</h2>
+      <p class="sub" data-i18n="postSub">Ready text in your language. Copy only — nothing posts automatically.</p>
+      <div class="controls">
+        <div class="seg" id="postStyles">
+          <button data-style="short" class="active">Short</button><button data-style="data">Data-heavy</button><button data-style="story">Story</button>
+        </div>
+        <button id="copyBtn" class="primary" type="button" data-i18n="copy">Copy daily post</button>
+      </div>
+      <textarea id="postText" rows="7" readonly></textarea>
+      <p class="note" id="copyNote"></p>
+    </section>
+
+    <section class="section">
+      <h2 data-i18n="posterH">Poster download</h2>
+      <p class="sub" data-i18n="posterSub">White, black or blue. 16:9 or square, with the Base square logo.</p>
+      <div class="controls">
+        <div class="seg" id="posterBg"><button data-bg="white" class="active">White</button><button data-bg="black">Black</button><button data-bg="blue">Blue</button></div>
+        <button id="poster169" type="button">Download 16:9</button>
+        <button id="posterSq" type="button">Download square</button>
+      </div>
+      <canvas id="posterCanvas" class="poster-preview" width="800" height="450"></canvas>
+    </section>
+  </main>
+
+  <main id="viewWeekly" hidden>
+    <section class="section">
+      <h1 data-i18n="weeklyH">Weekly recap</h1>
+      <p class="sub" data-i18n="weeklySub">Last 7 final days against the 7 before.</p>
+      <div class="recap-card" id="recapCard">—</div>
+      <div class="controls">
+        <button id="copyWeeklyBtn" class="primary" type="button" data-i18n="copyWeekly">Copy weekly recap</button>
+      </div>
+      <textarea id="weeklyText" rows="7" readonly></textarea>
+      <p class="note" id="copyWeeklyNote"></p>
+    </section>
+  </main>
+
+  <footer class="sources">
+    <h2 data-i18n="sourcesH">Sources</h2>
+    <ul>
+      <li><a href="https://www.growthepie.com" target="_blank" rel="noopener">growthepie</a> — <span data-i18n="srcGtp">transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison (daily and hourly).</span></li>
+      <li><a href="https://defillama.com" target="_blank" rel="noopener">DefiLlama</a> — <span data-i18n="srcLlama">top apps by fees, DEX volume.</span></li>
+      <li><a href="https://docs.base.org" target="_blank" rel="noopener">Base public RPC</a> — <span data-i18n="srcRpc">latest block, gas price and live transaction counting (mainnet.base.org).</span></li>
+      <li><a href="https://base.org" target="_blank" rel="noopener">Official Base brand assets</a> — <span data-i18n="srcBrand">Base square logo and Basemark, used exactly as supplied.</span></li>
+    </ul>
+    <p class="note">basedashboard.me · <span data-i18n="footNote">Numbers are fetched live in your browser from the sources above. Dates shown are the data dates, in UTC.</span></p>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
