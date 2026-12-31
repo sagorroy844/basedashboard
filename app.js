@@ -37,6 +37,73 @@ const state={
  liveValue:null,liveDay:null,lastBlock:null,lastBlockTime:null,txPerBlock:120,polling:false,
  view3d:{main:{yaw:-.35,pitch:.55,zoom:1},comp:{yaw:-.35,pitch:.55,zoom:1},map:{yaw:0,pitch:.62}}
 };
+
+/* ---------- smooth motion (3D charts + orbit) ----------
+   Drag/pinch/wheel only move a TARGET; a requestAnimationFrame loop eases
+   the displayed view toward it (with release inertia), so movement is
+   smooth on mouse and touch. 10s after release the view eases back to
+   the default straight view; any new interaction cancels that timer. */
+const AUTO_RESET_MS=10000;
+const CHART_VIEW_DEFAULT={yaw:-.35,pitch:.55,zoom:1};
+const MAP_VIEW_DEFAULT={yaw:0,pitch:.62,zoom:1,panX:0,panY:0};
+const clampNum=(v,a,b)=>Math.max(a,Math.min(b,v));
+const clampChartZoom=z=>clampNum(z,.6,2.2);
+const clampOrbitZoom=z=>clampNum(z,.7,3);
+const dampFactor=(dtMs,rate)=>1-Math.exp(-Math.max(0,dtMs)/1000*rate);
+const autoResetDue=(releasedAt,now,delay)=>releasedAt!=null&&(now-releasedAt)>=(delay==null?AUTO_RESET_MS:delay);
+const isBaseProtocol=name=>String(name==null?"":name).trim().toLowerCase()==="base";
+if(typeof window!=="undefined")window.__bdMotion={AUTO_RESET_MS,clampChartZoom,clampOrbitZoom,dampFactor,autoResetDue,isBaseProtocol,CHART_VIEW_DEFAULT,MAP_VIEW_DEFAULT};
+const chartPaint={};
+const chartControllers=new Map();
+function chartController(key,cv,view,redraw){
+ let c=chartControllers.get(key);
+ if(!c){c={key,cv,view,redraw,target:{...view},vel:{yaw:0,pitch:0,zoom:0},
+  pointers:new Map(),last:null,pinchDist:0,raf:0,lastTs:0,timer:0,resetting:false,releasedAt:null};
+  chartControllers.set(key,c)}
+ c.cv=cv;c.redraw=redraw;
+ if(c.view!==view){cancelChartMotion(key);c.view=view;c.target={...view};c.vel={yaw:0,pitch:0,zoom:0}}
+ return c;
+}
+function cancelChartMotion(key){const c=chartControllers.get(key);if(!c)return;
+ clearTimeout(c.timer);c.timer=0;c.releasedAt=null;c.resetting=false;
+ if(c.raf)cancelAnimationFrame(c.raf);c.raf=0;c.lastTs=0;c.pointers.clear();c.pinchDist=0}
+function scheduleChartAutoReset(c){
+ clearTimeout(c.timer);c.releasedAt=Date.now();
+ c.timer=setTimeout(()=>{c.timer=0;
+  if(c.pointers.size===0&&autoResetDue(c.releasedAt,Date.now())){
+   c.resetting=true;c.target={...CHART_VIEW_DEFAULT};c.vel={yaw:0,pitch:0,zoom:0};startChartLoop(c)}},AUTO_RESET_MS);
+}
+function startChartLoop(c){if(c.raf)return;c.lastTs=0;c.raf=requestAnimationFrame(ts=>chartTick(c,ts))}
+function chartTick(c,ts){
+ c.raf=0;const dt=c.lastTs?Math.min(50,ts-c.lastTs):16;c.lastTs=ts;
+ if(c.pointers.size===0&&!c.resetting){
+  const decay=Math.exp(-dt/1000*3.4);
+  c.target.yaw=clampNum(c.target.yaw+c.vel.yaw*dt/1000,-1.1,1.1);
+  c.target.pitch=clampNum(c.target.pitch+c.vel.pitch*dt/1000,.15,1.25);
+  c.vel.yaw*=decay;c.vel.pitch*=decay;
+  if(Math.abs(c.vel.yaw)<.01)c.vel.yaw=0;if(Math.abs(c.vel.pitch)<.01)c.vel.pitch=0;
+ }
+ const f=dampFactor(dt,c.resetting?5.2:18),v=c.view,t=c.target;
+ v.yaw+=(t.yaw-v.yaw)*f;v.pitch+=(t.pitch-v.pitch)*f;
+ v.zoom=Math.exp(Math.log(v.zoom)+(Math.log(t.zoom)-Math.log(v.zoom))*f);
+ const diff=Math.max(Math.abs(t.yaw-v.yaw),Math.abs(t.pitch-v.pitch),Math.abs(Math.log(t.zoom/v.zoom)));
+ if(diff<.0006&&!c.vel.yaw&&!c.vel.pitch){v.yaw=t.yaw;v.pitch=t.pitch;v.zoom=t.zoom;c.resetting=false;c.redraw();return}
+ c.redraw();c.raf=requestAnimationFrame(nts=>chartTick(c,nts));
+}
+function resetChartView(key){
+ const c=chartControllers.get(key);
+ if(!c){state.view3d[key]={...CHART_VIEW_DEFAULT};return}
+ clearTimeout(c.timer);c.timer=0;c.releasedAt=null;c.resetting=true;
+ c.target={...CHART_VIEW_DEFAULT};c.vel={yaw:0,pitch:0,zoom:0};startChartLoop(c);
+}
+function paintChart(which){
+ const c=chartPaint[which];if(!c)return;
+ const cv=$(which==="main"?"#mainCanvas":"#compCanvas"),tip=$(which==="main"?"#mainTip":"#compTip");
+ const mode=which==="main"?state.mainMode:state.compMode;
+ if(mode==="3d"){draw3D(cv,tip,c.list,c.fmt,state.view3d[which]);
+  attach3DControls(cv,state.view3d[which],()=>paintChart(which),which)}
+ else{cancelChartMotion(which);draw2D(cv,tip,c.list,c.fmt,c.zeroBase)}
+}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function safeUrl(u){try{const x=new URL(u);return x.protocol==="https:"||x.protocol==="http:"?x.href:""}catch(e){return""}}
 function fmtInt(v){return v==null||!isFinite(v)?"—":Math.round(v).toLocaleString("en-US")}
@@ -293,7 +360,8 @@ function rangeData(daily,hourly,range){
 }
 function setupCanvas(cv){
  const r=cv.parentElement.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);
- cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
+ const nw=Math.max(1,Math.round(r.width*dpr)),nh=Math.max(1,Math.round(r.height*dpr));
+ if(cv.width!==nw||cv.height!==nh){cv.width=nw;cv.height=nh}
  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);return{ctx,w:r.width,h:r.height};
 }
 function axisFmt(v){if(!isFinite(v))return"—";const a=Math.abs(v);
@@ -306,7 +374,7 @@ function clearChartHandlers(cv,tip){
  if(tip)tip.style.display="none";
 }
 function draw2D(cv,tip,seriesList,fmt,zeroBase){
- clearChartHandlers(cv,tip);
+ clearChartHandlers(cv,tip);cv.classList.remove("is-3d");
  const{ctx,w,h}=setupCanvas(cv);const dark=theme==="dark";
  ctx.clearRect(0,0,w,h);ctx.fillStyle=dark?"#000":"#fff";ctx.fillRect(0,0,w,h);
  const all=seriesList.flatMap(s=>s.pts);
@@ -361,7 +429,7 @@ function draw2D(cv,tip,seriesList,fmt,zeroBase){
 /* 3D mountains: lane 0 = front (smallest), last lane = back (Base, tallest).
    Back lanes are drawn first and sit higher on screen, so nothing hides them. */
 function draw3D(cv,tip,seriesList,fmt,view){
- clearChartHandlers(cv,tip);
+ clearChartHandlers(cv,tip);cv.classList.add("is-3d");
  const{ctx,w,h}=setupCanvas(cv);ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);
  const all=seriesList.flatMap(s=>s.pts);
  ctx.font="12px Inter, system-ui, sans-serif";
@@ -447,19 +515,51 @@ function draw3D(cv,tip,seriesList,fmt,view){
  ctx.fillStyle="rgba(0,0,0,.85)";ctx.fillRect(10,10,ctx.measureText(T("dragHint")).width+14,22);
  ctx.fillStyle="#fff";ctx.fillText(T("dragHint"),17,25);
 }
-function attach3DControls(cv,view,redraw){
- let drag=null,pinch=null;
- cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}};
- cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;
-  view.yaw=Math.max(-1.1,Math.min(1.1,view.yaw+(e.clientX-drag.x)*.008));
-  view.pitch=Math.max(.15,Math.min(1.25,view.pitch+(e.clientY-drag.y)*.006));
-  drag={x:e.clientX,y:e.clientY,id:e.pointerId};redraw()};
- cv.onpointerup=cv.onpointercancel=()=>drag=null;
- cv.onwheel=e=>{e.preventDefault();view.zoom=Math.max(.6,Math.min(2,view.zoom*(e.deltaY<0?1.08:.93)));redraw()};
- cv.ontouchmove=e=>{if(e.touches.length===2){e.preventDefault();
-  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-  if(pinch)view.zoom=Math.max(.6,Math.min(2,view.zoom*d/pinch));pinch=d;redraw()}};
- cv.ontouchend=()=>pinch=null;
+function attach3DControls(cv,view,redraw,key){
+ const c=chartController(key||cv.id,cv,view,redraw);
+ const begin=e=>{clearTimeout(c.timer);c.timer=0;c.releasedAt=null;c.resetting=false;c.vel={yaw:0,pitch:0,zoom:0}};
+ cv.onpointerdown=e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  e.preventDefault();begin(e);
+  c.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  c.last={x:e.clientX,y:e.clientY,t:performance.now()};
+  if(c.pointers.size===2){const[a,b]=[...c.pointers.values()];c.pinchDist=Math.hypot(a.x-b.x,a.y-b.y)}
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  startChartLoop(c);
+ };
+ cv.onpointermove=e=>{
+  if(!c.pointers.has(e.pointerId))return;
+  e.preventDefault();
+  const prev=c.pointers.get(e.pointerId);
+  c.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(c.pointers.size>=2){
+   const[a,b]=[...c.pointers.values()];
+   const d=Math.hypot(a.x-b.x,a.y-b.y);
+   if(c.pinchDist>0&&d>0)c.target.zoom=clampChartZoom(c.target.zoom*d/c.pinchDist);
+   c.pinchDist=d;c.last={x:e.clientX,y:e.clientY,t:performance.now()};
+  }else if(c.last){
+   const dx=e.clientX-c.last.x,dy=e.clientY-c.last.y;
+   const now=performance.now(),dt=Math.max(8,now-c.last.t)/1000;
+   c.target.yaw=clampNum(c.target.yaw+dx*.0055,-1.1,1.1);
+   c.target.pitch=clampNum(c.target.pitch+dy*.0042,.15,1.25);
+   c.vel.yaw=clampNum(c.vel.yaw*.55+(dx*.0055/dt)*.45,-2.4,2.4);
+   c.vel.pitch=clampNum(c.vel.pitch*.55+(dy*.0042/dt)*.45,-1.8,1.8);
+   c.last={x:e.clientX,y:e.clientY,t:now};
+  }
+  startChartLoop(c);
+ };
+ const end=e=>{
+  if(!c.pointers.has(e.pointerId))return;
+  c.pointers.delete(e.pointerId);c.pinchDist=0;
+  if(c.pointers.size===1){const[a]=[...c.pointers.values()];c.last={x:a.x,y:a.y,t:performance.now()};c.vel={yaw:0,pitch:0,zoom:0}}
+  else if(c.pointers.size===0){c.last=null;scheduleChartAutoReset(c)}
+  startChartLoop(c);
+ };
+ cv.onpointerup=end;cv.onpointercancel=end;
+ cv.onwheel=e=>{e.preventDefault();begin(e);
+  c.target.zoom=clampChartZoom(c.target.zoom*Math.exp(-e.deltaY*.0016));
+  startChartLoop(c);scheduleChartAutoReset(c)};
+ cv.ontouchmove=null;cv.ontouchend=null;
 }
 function rangeNote(range,pts,hourly){
  if(range==="today"){
@@ -487,9 +587,8 @@ function drawMain(){
  if(seq!==mainDrawSeq||m!==state.metric)return;
  const sel=$("#metricSel");if(sel&&sel.value!==m)sel.value=m;
  const list=[{name:metricLabel(m),color:BLUE,pts}];
- if(state.mainMode==="3d"){draw3D($("#mainCanvas"),$("#mainTip"),list,v=>metricFmt(m,v),state.view3d.main);
-  attach3DControls($("#mainCanvas"),state.view3d.main,drawMain)}
- else draw2D($("#mainCanvas"),$("#mainTip"),list,v=>metricFmt(m,v),zeroBase);
+ chartPaint.main={list,fmt:v=>metricFmt(m,v),zeroBase};
+ paintChart("main");
 }
 function drawComp(){
  const built=CHAINS.map(c=>{
@@ -506,15 +605,11 @@ function drawComp(){
  $("#compNote").textContent=anyPts.length?rangeNote(state.compRange,base.pts.length?base.pts:anyPts,false):T("sectionError");
  $("#compReset").hidden=state.compMode!=="3d";
  $("#compCanvas").setAttribute("aria-label",`${T("compAlt")} ${state.compRange} ${state.compMode.toUpperCase()}`);
- if(state.compMode==="3d"){draw3D($("#compCanvas"),$("#compTip"),ordered,v=>fmtInt(v),state.view3d.comp);
-  attach3DControls($("#compCanvas"),state.view3d.comp,drawComp)}
- else draw2D($("#compCanvas"),$("#compTip"),ordered,v=>fmtInt(v),true);
+ chartPaint.comp={list:ordered,fmt:v=>fmtInt(v),zeroBase:true};
+ paintChart("comp");
 }
 /* ---------- apps ---------- */
-function appLogo(r){
- if(r.name==="Base")return"assets/Base_square_blue.svg";
- return safeUrl(r.logo||"");
-}
+function appLogo(r){return safeUrl(r.logo||"")}
 function logoHTML(r){
  const src=appLogo(r);
  if(src)return`<img src="${esc(src)}" alt="${esc(r.name||"")}" data-app="${esc(r.name||"")}" loading="lazy" data-fallback="${esc((r.name||"?").slice(0,1).toUpperCase())}">`;
@@ -538,13 +633,13 @@ function appsForPeriod(period){
   const sumRange=arr=>{const m={};for(const e of arr)for(const[k,v]of Object.entries(e[1]))if(isFinite(v))m[k]=(m[k]||0)+v;return m};
   const cur=sumRange(curEntries),prev=sumRange(prevEntries);
   const byName={};for(const p of state.feesApps.protocols)byName[p.displayName||p.name]=p;
-  rows=Object.entries(cur).filter(([,v])=>v>0).map(([name,v])=>{const p=byName[name]||{};
+  rows=Object.entries(cur).filter(([name,v])=>v>0&&!isBaseProtocol(name)).map(([name,v])=>{const p=byName[name]||{};
    return{name,logo:p.logo||"",fees:v,change:prev[name]>0?pct(v,prev[name]):null}});
   if(curEntries.length)windowLabel=`${fmtDate(curEntries[0][0]*1000)} – ${fmtDate(curEntries[curEntries.length-1][0]*1000)}`;
  }else{
   const key={"1d":"total24h","7d":"total7d","30d":"total30d"}[period];
   const chKey={"1d":"change_1d","7d":"change_7dover7d","30d":null}[period];
-  rows=state.feesApps.protocols.filter(p=>(p[key]||0)>0).map(p=>({
+  rows=state.feesApps.protocols.filter(p=>(p[key]||0)>0&&!isBaseProtocol(p.displayName||p.name)).map(p=>({
    name:p.displayName||p.name,logo:p.logo||"",fees:p[key],change:chKey&&isFinite(p[chKey])?p[chKey]:null}));
   windowLabel=period==="1d"?T("last24h"):`${T("asOf")} ${fmtDate(Date.now())}`;
  }
@@ -593,7 +688,7 @@ function renderApps(){
    const b=document.createElement("button");b.type="button";
    b.className="app-dot"+(q?(r.name.toLowerCase().includes(q)?" match":" dim"):"");
    b.style.cssText=`left:${cx}px;top:${cy}px;width:${d}px;height:${d}px;z-index:${100-ri};font-size:${Math.max(10,d*.42)}px`;
-   b.title=`${r.rank}. ${r.name}`;
+   b.title=`${r.rank}. ${r.name}`;b.dataset.name=r.name;
    b.setAttribute("aria-label",`${r.rank}. ${r.name}, ${fmtUSD(r.fees)} ${T("feesWord")}`);
    b.innerHTML=logoHTML(r);
    b.onclick=()=>showAppDetail(r.name,state.mapPeriod);
@@ -608,7 +703,7 @@ function renderApps(){
     /* Name always below its dot (solid backing, above badges/dots), so a
        badge can never sit on the text in 2D or 3D. */
     const s=document.createElement("span");s.className="app-name";s.textContent=r.name;
-    const lx=Math.max(70,Math.min(sizeW-70,cx+(cx-cx0)*0.10));
+    const lx=Math.max(98,Math.min(sizeW-98,cx+(cx-cx0)*0.10));
     s.dataset.lx=lx;s.dataset.ly=cy+d/2+4;
     s.style.cssText=`left:${lx}px;top:${cy+d/2+4}px;z-index:${320-ri};font-size:${Math.max(10,11*labelScale)}px`;
     plane.appendChild(s);
@@ -647,6 +742,163 @@ function applyMapTransform(){
   fit=Math.min(0.97*W/extentPx,0.97*H/extentPx,1.9);
   plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) scale(${fit*state.mapZoom})`;
  }
+}
+
+/* Orbit motion: same target+ease model as the 3D charts. Zoom (buttons,
+   wheel, pinch) and pan/rotate animate through applyMapTransform only —
+   the app DOM is not rebuilt per frame. */
+let orbitMotion=null;
+function ensureOrbitMotion(){
+ if(!orbitMotion)orbitMotion={
+  target:{zoom:state.mapZoom,panX:state.mapPan.x,panY:state.mapPan.y,
+   yaw:state.view3d.map.yaw,pitch:state.view3d.map.pitch},
+  vel:{panX:0,panY:0,yaw:0,pitch:0},pointers:new Map(),last:null,pinchDist:0,
+  raf:0,lastTs:0,timer:0,resetting:false,releasedAt:null,suppressClickUntil:0,
+  labelZoomed:state.mapZoom>=1.6,moved:0};
+ return orbitMotion;
+}
+function clampOrbitTarget(m){
+ m.target.zoom=clampOrbitZoom(m.target.zoom);
+ m.target.yaw=clampNum(m.target.yaw,-1,1);
+ m.target.pitch=clampNum(m.target.pitch,0,1.3);
+ const box=$("#orbit"),W=box?box.clientWidth||800:800,H=box?box.clientHeight||W:W;
+ const maxX=Math.max(90,(m.target.zoom-.7)*W*.48),maxY=Math.max(90,(m.target.zoom-.7)*H*.48);
+ m.target.panX=clampNum(m.target.panX,-maxX,maxX);
+ m.target.panY=clampNum(m.target.panY,-maxY,maxY);
+}
+function cancelOrbitMotion(){const m=ensureOrbitMotion();
+ clearTimeout(m.timer);m.timer=0;m.releasedAt=null;m.resetting=false;
+ if(m.raf)cancelAnimationFrame(m.raf);m.raf=0;m.lastTs=0;m.pointers.clear();m.pinchDist=0;
+ m.target={zoom:state.mapZoom,panX:state.mapPan.x,panY:state.mapPan.y,
+  yaw:state.view3d.map.yaw,pitch:state.view3d.map.pitch};
+ m.vel={panX:0,panY:0,yaw:0,pitch:0};}
+function scheduleOrbitAutoReset(){
+ const m=ensureOrbitMotion();clearTimeout(m.timer);m.releasedAt=Date.now();
+ if(state.mapMode!=="3d")return;
+ m.timer=setTimeout(()=>{m.timer=0;
+  if(state.mapMode==="3d"&&m.pointers.size===0&&autoResetDue(m.releasedAt,Date.now())){
+   m.resetting=true;m.target={...MAP_VIEW_DEFAULT};m.vel={panX:0,panY:0,yaw:0,pitch:0};
+   startOrbitLoop()}},AUTO_RESET_MS);
+}
+function startOrbitLoop(){const m=ensureOrbitMotion();if(m.raf)return;m.lastTs=0;
+ m.raf=requestAnimationFrame(ts=>orbitTick(ts))}
+function orbitTick(ts){
+ const m=ensureOrbitMotion();m.raf=0;
+ const dt=m.lastTs?Math.min(50,ts-m.lastTs):16;m.lastTs=ts;
+ if(m.pointers.size===0&&!m.resetting){
+  const decay=Math.exp(-dt/1000*3.4);
+  m.target.panX+=m.vel.panX*dt/1000;m.target.panY+=m.vel.panY*dt/1000;
+  m.target.yaw+=m.vel.yaw*dt/1000;m.target.pitch+=m.vel.pitch*dt/1000;
+  for(const k in m.vel){m.vel[k]*=decay;if(Math.abs(m.vel[k])<(k==="yaw"||k==="pitch"?.01:4))m.vel[k]=0}
+  clampOrbitTarget(m);
+ }
+ const f=dampFactor(dt,m.resetting?5.2:18),t=m.target;
+ state.mapZoom=Math.exp(Math.log(state.mapZoom)+(Math.log(t.zoom)-Math.log(state.mapZoom))*f);
+ state.mapPan.x+=(t.panX-state.mapPan.x)*f;
+ state.mapPan.y+=(t.panY-state.mapPan.y)*f;
+ state.view3d.map.yaw+=(t.yaw-state.view3d.map.yaw)*f;
+ state.view3d.map.pitch+=(t.pitch-state.view3d.map.pitch)*f;
+ applyMapTransform();
+ const diff=Math.max(Math.abs(Math.log(t.zoom/state.mapZoom)),
+  Math.abs(t.panX-state.mapPan.x)/120,Math.abs(t.panY-state.mapPan.y)/120,
+  Math.abs(t.yaw-state.view3d.map.yaw),Math.abs(t.pitch-state.view3d.map.pitch));
+ const moving=Object.values(m.vel).some(v=>v!==0);
+ if(diff<.001&&!moving){
+  state.mapZoom=t.zoom;state.mapPan={x:t.panX,y:t.panY};
+  state.view3d.map={yaw:t.yaw,pitch:t.pitch};m.resetting=false;applyMapTransform();
+  if((state.mapZoom>=1.6)!==m.labelZoomed){m.labelZoomed=state.mapZoom>=1.6;renderApps()}
+  return;
+ }
+ m.raf=requestAnimationFrame(orbitTick);
+}
+function zoomOrbitBy(factor,clientX,clientY){
+ const m=ensureOrbitMotion();
+ clearTimeout(m.timer);m.timer=0;m.releasedAt=null;m.resetting=false;
+ const oldZoom=m.target.zoom,newZoom=clampOrbitZoom(oldZoom*factor),ratio=newZoom/oldZoom;
+ if(clientX!=null){
+  const r=$("#orbit").getBoundingClientRect();
+  const ox=clientX-(r.left+r.width/2),oy=clientY-(r.top+r.height/2);
+  m.target.panX=ox-(ox-m.target.panX)*ratio;
+  m.target.panY=oy-(oy-m.target.panY)*ratio;
+ }
+ m.target.zoom=newZoom;clampOrbitTarget(m);startOrbitLoop();scheduleOrbitAutoReset();
+}
+function resetOrbitView(){
+ const m=ensureOrbitMotion();
+ clearTimeout(m.timer);m.timer=0;m.releasedAt=null;m.resetting=true;
+ m.target={...MAP_VIEW_DEFAULT};m.vel={panX:0,panY:0,yaw:0,pitch:0};startOrbitLoop();
+}
+function attachOrbitControls(){
+ const orbit=$("#orbit"),m=ensureOrbitMotion();
+ orbit.addEventListener("click",e=>{
+  if(Date.now()<m.suppressClickUntil){e.preventDefault();e.stopPropagation()}},true);
+ orbit.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  clearTimeout(m.timer);m.timer=0;m.releasedAt=null;m.resetting=false;
+  m.vel={panX:0,panY:0,yaw:0,pitch:0};
+  if(m.pointers.size===0){m.moved=0;m.start={x:e.clientX,y:e.clientY};
+   const dot=e.target.closest?e.target.closest(".app-dot"):null;
+   m.tapApp=dot?dot.dataset.name:null}
+  m.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  m.last={x:e.clientX,y:e.clientY,t:performance.now()};
+  if(m.pointers.size===2){const[a,b]=[...m.pointers.values()];m.pinchDist=Math.hypot(a.x-b.x,a.y-b.y);m.moved=99}
+  /* No capture yet: a tap must still reach the app button. Capture starts
+     once it is clearly a drag (see pointermove). */
+ });
+ orbit.addEventListener("pointermove",e=>{
+  if(!m.pointers.has(e.pointerId))return;
+  e.preventDefault();
+  if(m.start)m.moved=Math.max(m.moved,Math.hypot(e.clientX-m.start.x,e.clientY-m.start.y));
+  if(m.moved>=7){try{orbit.setPointerCapture(e.pointerId)}catch(_){}}
+  m.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(m.pointers.size>=2){
+   const[a,b]=[...m.pointers.values()];
+   const d=Math.hypot(a.x-b.x,a.y-b.y),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+   if(m.pinchDist>0&&d>0){
+    const oldZoom=m.target.zoom,newZoom=clampOrbitZoom(oldZoom*d/m.pinchDist),ratio=newZoom/oldZoom;
+    const r=orbit.getBoundingClientRect();
+    const ox=mid.x-(r.left+r.width/2),oy=mid.y-(r.top+r.height/2);
+    m.target.panX=ox-(ox-m.target.panX)*ratio;
+    m.target.panY=oy-(oy-m.target.panY)*ratio;
+    m.target.zoom=newZoom;
+   }
+   if(m.last){const dx=mid.x-m.last.x,dy=mid.y-m.last.y;
+    if(state.mapMode==="3d"){m.target.yaw+=dx*.0055;m.target.pitch+=dy*.0042}
+    else{m.target.panX+=dx;m.target.panY+=dy}}
+   m.pinchDist=d;m.last={x:mid.x,y:mid.y,t:performance.now()};
+  }else if(m.last){
+   const dx=e.clientX-m.last.x,dy=e.clientY-m.last.y;
+   const now=performance.now(),dt=Math.max(8,now-m.last.t)/1000;
+   if(state.mapMode==="3d"){
+    m.target.yaw+=dx*.0055;m.target.pitch+=dy*.0042;
+    m.vel.yaw=clampNum(m.vel.yaw*.55+(dx*.0055/dt)*.45,-2.4,2.4);
+    m.vel.pitch=clampNum(m.vel.pitch*.55+(dy*.0042/dt)*.45,-1.8,1.8);
+   }else{
+    m.target.panX+=dx;m.target.panY+=dy;
+    m.vel.panX=clampNum(m.vel.panX*.55+(dx/dt)*.45,-1600,1600);
+    m.vel.panY=clampNum(m.vel.panY*.55+(dy/dt)*.45,-1600,1600);
+   }
+   m.last={x:e.clientX,y:e.clientY,t:now};
+  }
+  clampOrbitTarget(m);startOrbitLoop();
+ });
+ const end=e=>{
+  if(!m.pointers.has(e.pointerId))return;
+  m.pointers.delete(e.pointerId);m.pinchDist=0;
+  if(m.moved>=7)m.suppressClickUntil=Date.now()+400;
+  else if(m.pointers.size===0&&m.tapApp){
+   /* Tap on an app: open detail here and swallow the synthetic click so
+      it does not fire twice. Keyboard clicks bypass pointer events. */
+   m.suppressClickUntil=Date.now()+400;showAppDetail(m.tapApp,state.mapPeriod)}
+  if(m.pointers.size===1){const[a]=[...m.pointers.values()];
+   m.last={x:a.x,y:a.y,t:performance.now()};m.vel={panX:0,panY:0,yaw:0,pitch:0}}
+  else if(m.pointers.size===0){m.last=null;scheduleOrbitAutoReset()}
+  startOrbitLoop();
+ };
+ orbit.addEventListener("pointerup",end);
+ orbit.addEventListener("pointercancel",end);
+ orbit.addEventListener("wheel",e=>{e.preventDefault();
+  zoomOrbitBy(Math.exp(-e.deltaY*.0016),e.clientX,e.clientY)},{passive:false});
 }
 function showAppDetail(name,period,quiet){
  const rows=appsForPeriod(period);
@@ -754,7 +1006,7 @@ function weeklyData(){
 function renderWeekly(){
  const w=weeklyData();
  if(!w){$("#recapCard").textContent=state.errors["base:txcount"]?T("sectionError"):T("loading");$("#weeklyText").value="";return}
- const mark=theme==="dark"?"assets/Base_basemark_white.svg":"assets/Base_basemark_blue.svg";
+ const mark="assets/Base_basemark_blue.svg"; /* logo stays blue in dark mode too */
  const pctStr=w.txPct!=null?` (${w.txPct>=0?"+":""}${w.txPct.toFixed(1)}% ${T("vsPrev7")})`:"";
  $("#recapCard").innerHTML=`<img class="basemark" src="${mark}" alt="Base">`+
   `<strong>${esc(T("weeklyTitle"))}</strong><br>${esc(w.from)} – ${esc(w.to)}<br>`+
@@ -991,9 +1243,9 @@ function buildSegs(){
    if(which==="main"){state.mainMode=v;store.set("bd-main-mode",v);drawMain()}
    else{state.compMode=v;store.set("bd-comp-mode",v);drawComp()}})});
  const periods=[["1d","1d"],["7d","7d"],["15d","15d"],["30d","30d"]];
- segButtons($("#mapPeriods"),periods,state.mapPeriod,v=>{state.mapPeriod=v;store.set("bd-map-period",v);state.mapPan={x:0,y:0};renderApps()});
+ segButtons($("#mapPeriods"),periods,state.mapPeriod,v=>{state.mapPeriod=v;store.set("bd-map-period",v);state.mapPan={x:0,y:0};cancelOrbitMotion();renderApps()});
  segButtons($("#listPeriods"),periods,state.listPeriod,v=>{state.listPeriod=v;store.set("bd-list-period",v);renderTop10()});
- modeButtons($("#mapMode"),state.mapMode,v=>{state.mapMode=v;store.set("bd-map-mode",v);state.mapPan={x:0,y:0};renderApps()});
+ modeButtons($("#mapMode"),state.mapMode,v=>{state.mapMode=v;store.set("bd-map-mode",v);state.mapPan={x:0,y:0};cancelOrbitMotion();renderApps();scheduleOrbitAutoReset()});
  $$("#postStyles button").forEach(b=>{
   b.classList.toggle("active",b.dataset.style===state.postStyle);
   b.setAttribute("aria-pressed",b.dataset.style===state.postStyle?"true":"false");
@@ -1009,28 +1261,12 @@ function buildSegs(){
 }
 function initControls(){
  buildSegs();
- let drag=null;const orbit=$("#orbit");
- orbit.addEventListener("pointerdown",e=>{
-  if(e.target.closest(".app-dot"))return;
-  if(state.mapMode==="3d"||state.mapZoom>1)drag={x:e.clientX,y:e.clientY,pan:{...state.mapPan},yaw:state.view3d.map.yaw,pitch:state.view3d.map.pitch};
- });
- orbit.addEventListener("pointermove",e=>{
-  if(!drag)return;
-  if(state.mapMode==="3d"){
-   state.view3d.map.yaw=Math.max(-1,Math.min(1,drag.yaw+(e.clientX-drag.x)*.008));
-   state.view3d.map.pitch=Math.max(0,Math.min(1.3,drag.pitch+(e.clientY-drag.y)*.006));
-  }else{
-   state.mapPan={x:drag.pan.x+(e.clientX-drag.x),y:drag.pan.y+(e.clientY-drag.y)};
-  }
-  applyMapTransform();
- });
- orbit.addEventListener("pointerup",()=>drag=null);
- orbit.addEventListener("pointercancel",()=>drag=null);
- $("#zoomIn").onclick=()=>{state.mapZoom=Math.min(2.5,state.mapZoom*1.25);renderApps()};
- $("#zoomOut").onclick=()=>{state.mapZoom=Math.max(1,state.mapZoom/1.25);if(state.mapZoom===1)state.mapPan={x:0,y:0};renderApps()};
- $("#zoomReset").onclick=()=>{state.mapZoom=1;state.mapPan={x:0,y:0};state.view3d.map={yaw:0,pitch:.62};renderApps()};
- $("#mainReset").onclick=()=>{state.view3d.main={yaw:-.35,pitch:.55,zoom:1};drawMain()};
- $("#compReset").onclick=()=>{state.view3d.comp={yaw:-.35,pitch:.55,zoom:1};drawComp()};
+ attachOrbitControls();
+ $("#zoomIn").onclick=()=>zoomOrbitBy(1.3);
+ $("#zoomOut").onclick=()=>zoomOrbitBy(1/1.3);
+ $("#zoomReset").onclick=()=>resetOrbitView();
+ $("#mainReset").onclick=()=>resetChartView("main");
+ $("#compReset").onclick=()=>resetChartView("comp");
  $("#metricSel").onchange=e=>{state.metric=e.target.value;store.set("bd-metric",state.metric);drawMain()};
  $("#metricSel").addEventListener("input",e=>{state.metric=e.target.value;store.set("bd-metric",state.metric);drawMain()});
  let searchTimer;
