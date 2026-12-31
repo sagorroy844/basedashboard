@@ -5,14 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Base Dashboard — basedashboard.me</title>
 <meta name="description" content="Live Base network numbers: transactions, active addresses, TVL, stablecoins, fees, DEX volume and top apps by fees.">
-<link rel="icon" href="assets/Base_square_blue.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="canonical" href="https://basedashboard.me/">
+<meta name="theme-color" content="#0052FF">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Base Dashboard — basedashboard.me">
+<meta property="og:description" content="Live Base network numbers: transactions, active addresses, TVL, stablecoins, fees, DEX volume and top apps by fees.">
+<meta property="og:url" content="https://basedashboard.me/">
+<meta property="og:image" content="https://basedashboard.me/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Base Dashboard — basedashboard.me">
+<meta name="twitter:description" content="Live Base network numbers, updated in your browser.">
+<meta name="twitter:image" content="https://basedashboard.me/assets/og.png">
+<link rel="icon" type="image/svg+xml" href="assets/Base_square_blue.svg">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+(function(){try{var t=localStorage.getItem("bd-theme");if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;var l=localStorage.getItem("bd-lang");var ok=["en","hi","bn","zh","ko","es","ja","ar","pt","fr"];if(ok.indexOf(l)>=0){document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}}catch(e){}})();
+</script>
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="topbar">
-  <a class="logo-morph" href="#" aria-label="Base Dashboard home">
-    <img class="logo-square" src="assets/Base_square_blue.svg" alt="Base">
-    <img class="logo-mark" src="assets/Base_basemark_blue.svg" alt="">
+  <a class="logo-morph" href="./" aria-label="Base Dashboard home">
+    <img class="logo-square logo-light" src="assets/Base_square_blue.svg" alt="Base">
+    <img class="logo-mark logo-light" src="assets/Base_basemark_blue.svg" alt="">
+    <img class="logo-square logo-dark" src="assets/Base_square_white.svg" alt="">
+    <img class="logo-mark logo-dark" src="assets/Base_basemark_white.svg" alt="">
   </a>
   <div class="top-controls">
     <label class="sr" for="langSel">Language</label>
@@ -22,22 +43,23 @@
       <option value="ja">日本語</option><option value="ar">العربية</option><option value="pt">Português</option>
       <option value="fr">Français</option>
     </select>
-    <button id="themeBtn" type="button">Dark</button>
+    <button id="themeBtn" type="button" aria-pressed="false">Dark</button>
     <button id="refreshBtn" type="button" data-i18n="refresh">Refresh</button>
   </div>
 </header>
 
 <div class="wrap">
-  <div class="live-strip" id="liveStrip"><span class="dot"></span><span id="liveText" data-i18n="liveLoading">Live block and gas loading…</span></div>
+  <div class="live-strip" id="liveStrip"><span class="dot" aria-hidden="true"></span><span id="liveText" data-i18n="liveLoading">Live block and gas loading…</span></div>
 
-  <nav class="tabs" role="tablist">
-    <button id="tabDash" class="tab active" type="button" data-i18n="dashboard">Dashboard</button>
-    <button id="tabWeekly" class="tab" type="button" data-i18n="weekly">Weekly recap</button>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button id="tabDash" class="tab active" type="button" role="tab" aria-selected="true" data-i18n="dashboard">Dashboard</button>
+    <button id="tabWeekly" class="tab" type="button" role="tab" aria-selected="false" data-i18n="weekly">Weekly recap</button>
   </nav>
 
   <p id="status" class="status" role="status"></p>
 
-  <main id="viewDash">
+  <main id="main">
+  <div id="viewDash">
     <section class="section hero-sec">
       <h1 data-i18n="heroH">Base in numbers</h1>
       <p class="sub" data-i18n="heroSub">The latest final day beside today so far, live.</p>
@@ -50,7 +72,7 @@
         <div class="hero-card blue">
           <div class="label" data-i18n="todayEst">Today so far · live estimate</div>
           <div class="hero-num" id="heroLive">—</div>
-          <div class="delta light" data-i18n="todayEstNote">Estimate from hourly data plus new blocks. Official total comes later.</div>
+          <div class="delta light" id="heroLiveNote" data-i18n="todayEstNote">Estimate from hourly data plus new blocks. Official total comes later.</div>
         </div>
       </div>
     </section>
@@ -62,53 +84,52 @@
     </section>
 
     <section class="section">
-      <div class="sec-head">
-        <div><h2 data-i18n="chartH">Base over time</h2><p class="sub" data-i18n="chartSub">Pick a metric and range. 2D and 3D are yours to switch.</p></div>
-      </div>
+      <h2 data-i18n="chartH">Base over time</h2>
+      <p class="sub" data-i18n="chartSub">Pick a metric and range. 2D and 3D are yours to switch.</p>
       <div class="controls" id="mainControls">
-        <select id="metricSel" aria-label="Metric">
-          <option value="txcount">Transactions</option><option value="daa">Active addresses</option>
-          <option value="tvl">TVL / Total value secured</option><option value="stables_mcap">Stablecoins</option>
-          <option value="fees">Chain fees</option><option value="txcosts">Median tx cost</option>
-          <option value="throughput">Gas per second</option><option value="app_revenue">App fees</option>
-        </select>
-        <div class="seg ranges" data-chart="main"></div>
-        <div class="seg mode" data-chart="main"><button data-mode="2d">2D</button><button data-mode="3d">3D</button></div>
+        <select id="metricSel" aria-label="Metric"></select>
+        <div class="seg ranges" data-chart="main" role="group" aria-label="Range"></div>
+        <div class="seg mode" data-chart="main" role="group" aria-label="2D or 3D"><button type="button" data-mode="2d" aria-pressed="true">2D</button><button type="button" data-mode="3d" aria-pressed="false">3D</button></div>
+        <button id="mainReset" type="button" class="reset-btn" data-i18n="resetView" hidden>Reset view</button>
       </div>
       <p class="note" id="mainNote"></p>
-      <div class="chart-box" id="mainBox"><canvas id="mainCanvas"></canvas><div class="chart-tip" id="mainTip"></div></div>
+      <div class="chart-box" id="mainBox"><canvas id="mainCanvas" role="img" aria-label="Base metric chart"></canvas><div class="chart-tip" id="mainTip"></div></div>
     </section>
 
     <section class="section">
       <h2 data-i18n="compH">Daily transactions vs other chains</h2>
       <p class="sub" data-i18n="compSub">Base against Ethereum, Arbitrum, Optimism and Polygon. In 3D, smallest in front, Base tallest at the back.</p>
       <div class="controls" id="compControls">
-        <div class="seg ranges" data-chart="comp"></div>
-        <div class="seg mode" data-chart="comp"><button data-mode="2d">2D</button><button data-mode="3d">3D</button></div>
+        <div class="seg ranges" data-chart="comp" role="group" aria-label="Range"></div>
+        <div class="seg mode" data-chart="comp" role="group" aria-label="2D or 3D"><button type="button" data-mode="2d" aria-pressed="true">2D</button><button type="button" data-mode="3d" aria-pressed="false">3D</button></div>
+        <button id="compReset" type="button" class="reset-btn" data-i18n="resetView" hidden>Reset view</button>
       </div>
+      <p class="note" id="compNote"></p>
       <div class="legend" id="compLegend"></div>
-      <div class="chart-box" id="compBox"><canvas id="compCanvas"></canvas><div class="chart-tip" id="compTip"></div></div>
+      <div class="chart-box" id="compBox"><canvas id="compCanvas" role="img" aria-label="Chain comparison chart"></canvas><div class="chart-tip" id="compTip"></div></div>
     </section>
 
     <section class="section">
       <h2 data-i18n="appsH">Top apps by fees</h2>
       <p class="sub" id="appsSub">Every app with fees circles Base. Circle size = fees. Tap an app for details.</p>
       <div class="controls">
-        <div class="seg periods" id="mapPeriods"></div>
-        <div class="seg mode" id="mapMode"><button data-mode="2d">2D</button><button data-mode="3d">3D</button></div>
+        <div class="seg periods" id="mapPeriods" role="group" aria-label="Map period"></div>
+        <div class="seg mode" id="mapMode" role="group" aria-label="2D or 3D"><button type="button" data-mode="2d" aria-pressed="true">2D</button><button type="button" data-mode="3d" aria-pressed="false">3D</button></div>
+        <div class="seg zoom" role="group" aria-label="Zoom"><button type="button" id="zoomOut" aria-label="Zoom out">−</button><button type="button" id="zoomIn" aria-label="Zoom in">+</button><button type="button" id="zoomReset" data-i18n="resetView">Reset view</button></div>
         <input id="appSearch" type="search" placeholder="Search apps" aria-label="Search apps">
-        <button id="showAllBtn" type="button" data-i18n="showAll">Show all apps</button>
+        <button id="showAllBtn" type="button" aria-expanded="false" data-i18n="showAll">Show all apps</button>
       </div>
       <p class="note" id="appsCount"></p>
       <div class="orbit" id="orbit">
         <div class="orbit-plane" id="orbitPlane"></div>
-        <img class="orbit-centre" src="assets/Base_square_blue.svg" alt="Base">
+        <img class="orbit-centre logo-light" src="assets/Base_square_blue.svg" alt="Base">
+        <img class="orbit-centre logo-dark" src="assets/Base_square_white.svg" alt="">
       </div>
       <div class="app-detail" id="appDetail" hidden></div>
       <div class="all-apps" id="allApps" hidden></div>
 
       <h3 class="list-h" id="listH">Top 10 apps</h3>
-      <div class="controls"><div class="seg periods" id="listPeriods"></div></div>
+      <div class="controls"><div class="seg periods" id="listPeriods" role="group" aria-label="List period"></div></div>
       <ol class="top10" id="top10"></ol>
     </section>
 
@@ -122,12 +143,12 @@
       <h2 data-i18n="postH">Copy daily post</h2>
       <p class="sub" data-i18n="postSub">Ready text in your language. Copy only — nothing posts automatically.</p>
       <div class="controls">
-        <div class="seg" id="postStyles">
-          <button data-style="short" class="active">Short</button><button data-style="data">Data-heavy</button><button data-style="story">Story</button>
+        <div class="seg" id="postStyles" role="group" aria-label="Post style">
+          <button type="button" data-style="short" aria-pressed="true">Short</button><button type="button" data-style="data" aria-pressed="false">Data-heavy</button><button type="button" data-style="story" aria-pressed="false">Story</button>
         </div>
         <button id="copyBtn" class="primary" type="button" data-i18n="copy">Copy daily post</button>
       </div>
-      <textarea id="postText" rows="7" readonly></textarea>
+      <textarea id="postText" rows="9" readonly></textarea>
       <p class="note" id="copyNote"></p>
     </section>
 
@@ -135,15 +156,16 @@
       <h2 data-i18n="posterH">Poster download</h2>
       <p class="sub" data-i18n="posterSub">White, black or blue. 16:9 or square, with the Base square logo.</p>
       <div class="controls">
-        <div class="seg" id="posterBg"><button data-bg="white" class="active">White</button><button data-bg="black">Black</button><button data-bg="blue">Blue</button></div>
-        <button id="poster169" type="button">Download 16:9</button>
-        <button id="posterSq" type="button">Download square</button>
+        <div class="seg" id="posterBg" role="group" aria-label="Poster background"><button type="button" data-bg="white" aria-pressed="true">White</button><button type="button" data-bg="black" aria-pressed="false">Black</button><button type="button" data-bg="blue" aria-pressed="false">Blue</button></div>
+        <div class="seg" id="posterSize" role="group" aria-label="Poster size"><button type="button" data-size="169" aria-pressed="true">16:9</button><button type="button" data-size="sq" aria-pressed="false">Square</button></div>
+        <button id="posterDownload" class="primary" type="button">Download poster</button>
       </div>
-      <canvas id="posterCanvas" class="poster-preview" width="800" height="450"></canvas>
+      <canvas id="posterCanvas" class="poster-preview" width="1600" height="900" role="img" aria-label="Poster preview"></canvas>
+      <p class="note" id="posterNote"></p>
     </section>
-  </main>
+  </div>
 
-  <main id="viewWeekly" hidden>
+  <div id="viewWeekly" hidden>
     <section class="section">
       <h1 data-i18n="weeklyH">Weekly recap</h1>
       <p class="sub" data-i18n="weeklySub">Last 7 final days against the 7 before.</p>
@@ -151,9 +173,10 @@
       <div class="controls">
         <button id="copyWeeklyBtn" class="primary" type="button" data-i18n="copyWeekly">Copy weekly recap</button>
       </div>
-      <textarea id="weeklyText" rows="7" readonly></textarea>
+      <textarea id="weeklyText" rows="9" readonly></textarea>
       <p class="note" id="copyWeeklyNote"></p>
     </section>
+  </div>
   </main>
 
   <footer class="sources">
@@ -162,11 +185,11 @@
       <li><a href="https://www.growthepie.com" target="_blank" rel="noopener">growthepie</a> — <span data-i18n="srcGtp">transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison (daily and hourly).</span></li>
       <li><a href="https://defillama.com" target="_blank" rel="noopener">DefiLlama</a> — <span data-i18n="srcLlama">top apps by fees, DEX volume.</span></li>
       <li><a href="https://docs.base.org" target="_blank" rel="noopener">Base public RPC</a> — <span data-i18n="srcRpc">latest block, gas price and live transaction counting (mainnet.base.org).</span></li>
-      <li><a href="https://base.org" target="_blank" rel="noopener">Official Base brand assets</a> — <span data-i18n="srcBrand">Base square logo and Basemark, used exactly as supplied.</span></li>
+      <li><a href="https://base.org/brand" target="_blank" rel="noopener">Official Base brand assets</a> — <span data-i18n="srcBrand">Base square logo and Basemark, used exactly as supplied.</span></li>
     </ul>
     <p class="note">basedashboard.me · <span data-i18n="footNote">Numbers are fetched live in your browser from the sources above. Dates shown are the data dates, in UTC.</span></p>
   </footer>
 </div>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

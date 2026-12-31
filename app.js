@@ -2,21 +2,69 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const BLUE="#0052FF";
 const CHAINS=[
- {key:"base",name:"Base",color:"#0052FF"},
  {key:"polygon_pos",name:"Polygon",color:"#8247E5"},
  {key:"optimism",name:"Optimism",color:"#FF0420"},
  {key:"arbitrum",name:"Arbitrum",color:"#28A0F0"},
  {key:"ethereum",name:"Ethereum",color:"#627EEA"},
+ {key:"base",name:"Base",color:"#0052FF"},
 ];
-const METRICS={
- txcount:{label:"Transactions",fmt:v=>fmtInt(v)},
- daa:{label:"Active addresses",fmt:v=>fmtInt(v)},
- tvl:{label:"TVL / Total value secured",fmt:v=>fmtUSD(v),dailyOnly:true},
- stables_mcap:{label:"Stablecoins",fmt:v=>fmtUSD(v),dailyOnly:true},
- fees:{label:"Chain fees",fmt:v=>fmtUSD(v)},
- txcosts:{label:"Median tx cost",fmt:v=>"$"+Number(v).toFixed(4)},
- throughput:{label:"Gas per second (Mgas/s)",fmt:v=>Number(v).toFixed(2)},
- app_revenue:{label:"App fees",fmt:v=>fmtUSD(v),dailyOnly:true},
+const METRIC_KEYS=["txcount","daa","tvl","stables_mcap","fees","txcosts","throughput","app_revenue"];
+const DAILY_ONLY={tvl:1,stables_mcap:1,app_revenue:1};
+const store={
+ get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+ set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+function pick(k,allowed,def){const v=store.get(k);return allowed.includes(v)?v:def}
+const LANGS=["en","hi","bn","zh","ko","es","ja","ar","pt","fr"];
+const LOCALE={en:"en-US",hi:"hi-IN",bn:"bn-BD",zh:"zh-CN",ko:"ko-KR",es:"es-ES",ja:"ja-JP",ar:"ar-EG",pt:"pt-BR",fr:"fr-FR"};
+let lang=pick("bd-lang",LANGS,document.documentElement.lang||"en");
+let theme=pick("bd-theme",["light","dark"],document.documentElement.dataset.theme||"light");
+const state={
+ series:{},hourly:{},feesApps:null,dex:null,errors:{},loaded:{},
+ mainRange:pick("bd-main-range",["today","7d","30d","90d","180d","365d"],"30d"),
+ compRange:pick("bd-comp-range",["today","7d","30d","90d","180d","365d"],"30d"),
+ mainMode:pick("bd-main-mode",["2d","3d"],"2d"),
+ compMode:pick("bd-comp-mode",["2d","3d"],"2d"),
+ mapMode:pick("bd-map-mode",["2d","3d"],"2d"),
+ mapPeriod:pick("bd-map-period",["1d","7d","15d","30d"],"1d"),
+ listPeriod:pick("bd-list-period",["1d","7d","15d","30d"],"1d"),
+ metric:pick("bd-metric",METRIC_KEYS,"txcount"),
+ postStyle:pick("bd-post-style",["short","data","story"],"short"),
+ posterBg:pick("bd-poster-bg",["white","black","blue"],"white"),
+ posterSize:pick("bd-poster-size",["169","sq"],"169"),
+ tab:pick("bd-tab",["dash","weekly"],"dash"),
+ showAll:false,selectedApp:null,mapZoom:1,mapPan:{x:0,y:0},
+ liveValue:null,liveDay:null,lastBlock:null,lastBlockTime:null,txPerBlock:120,polling:false,
+ view3d:{main:{yaw:-.35,pitch:.55,zoom:1},comp:{yaw:-.35,pitch:.55,zoom:1},map:{yaw:0,pitch:.62}}
+};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function safeUrl(u){try{const x=new URL(u);return x.protocol==="https:"||x.protocol==="http:"?x.href:""}catch(e){return""}}
+function fmtInt(v){return v==null||!isFinite(v)?"—":Math.round(v).toLocaleString(LOCALE[lang]||"en-US")}
+function fmtUSD(v){if(v==null||!isFinite(v))return"—";const sign=v<0?"-":"",a=Math.abs(v);
+ if(a>=1e9)return sign+"$"+(a/1e9).toFixed(2)+"B";if(a>=1e6)return sign+"$"+(a/1e6).toFixed(2)+"M";
+ if(a>=1e3)return sign+"$"+(a/1e3).toFixed(1)+"K";return sign+"$"+a.toFixed(2)}
+function fmtCost(v){if(v==null||!isFinite(v))return"—";const a=Math.abs(v);
+ const d=a>=1?2:a>=0.01?4:a>=0.0001?6:8;return(v<0?"-$":"$")+a.toFixed(d)}
+function fmtDate(ts){if(!ts)return"—";try{return new Date(ts).toLocaleDateString(LOCALE[lang]||"en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}catch(e){return new Date(ts).toISOString().slice(0,10)}}
+function fmtTimeUTC(ts){try{return new Date(ts).toLocaleTimeString(LOCALE[lang]||"en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"UTC",hour12:false})+" UTC"}catch(e){return""}}
+function pct(cur,prev){if(cur==null||prev==null||prev===0||!isFinite(cur)||!isFinite(prev))return null;return(cur-prev)/Math.abs(prev)*100}
+function T(k){return (EXTRA[lang]&&EXTRA[lang][k])||EXTRA.en[k]||(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k}
+function deltaHTML(p,suffix){if(p==null||!isFinite(p))return"";const up=p>=0;
+ return `<span class="${up?"up":"down"}">${up?"▲":"▼"} ${Math.abs(p).toFixed(1)}%</span> ${esc(suffix==null?T("vsPrevDay"):suffix)}`}
+function metricFmt(m,v){if(m==="txcosts")return fmtCost(v);if(m==="throughput")return v==null||!isFinite(v)?"—":Number(v).toFixed(2);
+ if(["tvl","stables_mcap","fees","app_revenue"].includes(m))return fmtUSD(v);return fmtInt(v)}
+function metricLabel(m){return T("m_"+m)}
+const EXTRA={
+en:{dark:"Dark",light:"Light",today:"Today",resetView:"Reset view",hideAll:"Hide all apps",searchApps:"Search apps",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"White",black:"Black",blue:"Blue",square:"Square",downloadPoster:"Download poster",downloaded:"Poster downloaded.",downloadFail:"Download did not work here. Long-press the preview to save it.",copied:"Copied.",copyFail:"Copy did not work here. The text is selected, long-press or press Ctrl+C.",noDataCopy:"Data is still loading, so there is nothing to copy yet.",loading:"Loading live data…",loaded:"Live data loaded",partial:"Some data could not load. Sections that loaded are shown. Tap Refresh to retry.",failed:"Data could not be loaded. Check your connection and tap Refresh.",sectionError:"This section could not load. Tap Refresh to retry.",appsLoading:"App fees loading…",appsError:"App fees could not load. Tap Refresh to retry.",noApps:"No app matches your search.",final:"final",vsPrevDay:"vs prev day",vsPrevPeriod:"vs previous period",last24h:"last 24 hours",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"Today is the UTC calendar day so far, hourly. Data as of",dailyOnlyNote:"updates daily only, so Today shows the latest final day, not invented hourly data.",lastDays:"final days, latest",axisFrom:"y-axis starts at",dragHint:"Drag to rotate · pinch or scroll to zoom",noRangeData:"No data for this range yet.",appsCount:"apps with fees",periodExplain:"Count changes by period because more apps earn fees over longer windows.",circleNote:"Every app with fees circles Base. Circle size = fees for the selected period. Tap an app for details.",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"no percent change from source for this period",mileText:"total transactions",mileWay:"of the way from",mileTo:"to",mileGo:"to go",mileBasis:"Sum of daily data in the source series to",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block unavailable right now (Base RPC). Daily data below still works.",asOf:"as of",utcDay:"UTC day",weeklyTitle:"Base weekly recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"vs previous 7 days",posterTitle:"Base in numbers",finalDay:"final day"},
+bn:{dark:"Dark",light:"Light",today:"আজ",resetView:"View reset",hideAll:"Apps লুকাও",searchApps:"Apps খোঁজো",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"সাদা",black:"কালো",blue:"নীল",square:"Square",downloadPoster:"Poster download",downloaded:"Poster download হয়েছে।",downloadFail:"Download হয়নি। Preview long-press করে save করো।",copied:"Copy হয়েছে।",copyFail:"Copy হয়নি। Text select করা আছে, long-press বা Ctrl+C করো।",noDataCopy:"Data এখনো আসছে, copy করার কিছু নেই।",loading:"Live data আসছে…",loaded:"Live data এসেছে",partial:"কিছু data আসেনি। যেগুলো এসেছে সেগুলো দেখাচ্ছে। Refresh চাপো।",failed:"Data আসেনি। Connection দেখে Refresh চাপো।",sectionError:"এই section আসেনি। Refresh চাপো।",appsLoading:"App fees আসছে…",appsError:"App fees আসেনি। Refresh চাপো।",noApps:"কোনো app মিলল না।",final:"final",vsPrevDay:"আগের দিনের তুলনায়",vsPrevPeriod:"আগের period-এর তুলনায়",last24h:"শেষ 24 ঘণ্টা",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"আজ মানে UTC calendar day এখন পর্যন্ত, hourly। Data as of",dailyOnlyNote:"daily update হয়, তাই Today-তে সর্বশেষ final দিন দেখাচ্ছে, বানানো hourly data না।",lastDays:"final দিন, সর্বশেষ",axisFrom:"y-axis শুরু",dragHint:"Drag করে ঘোরাও · pinch বা scroll করে zoom",noRangeData:"এই range-এর data এখনো নেই।",appsCount:"apps-এর fees আছে",periodExplain:"Period বদলালে count বদলায়, কারণ লম্বা সময়ে বেশি app fees পায়।",circleNote:"Fees পাওয়া সব app Base-কে ঘিরে আছে। Circle size = বেছে নেওয়া period-এর fees। App-এ tap করো।",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"এই period-এর percent change source দেয় না",mileText:"মোট transactions",mileWay:"পথের",mileTo:"থেকে",mileGo:"বাকি",mileBasis:"Source series-এর daily data-র যোগফল, পর্যন্ত",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block এখন পাওয়া যাচ্ছে না (Base RPC)। নিচের daily data ঠিক আছে।",asOf:"as of",utcDay:"UTC দিন",weeklyTitle:"Base সাপ্তাহিক recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"আগের 7 দিনের তুলনায়",posterTitle:"সংখ্যায় Base",finalDay:"final দিন"},
+hi:{dark:"Dark",light:"Light",today:"आज",resetView:"View reset",hideAll:"Apps छिपाएं",searchApps:"Apps खोजें",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"सफेद",black:"काला",blue:"नीला",square:"Square",downloadPoster:"Poster download",downloaded:"Poster download हो गया।",downloadFail:"Download नहीं हुआ। Preview long-press करके save करें।",copied:"Copy हो गया।",copyFail:"Copy नहीं हुआ। Text select है, long-press या Ctrl+C करें।",noDataCopy:"Data अभी आ रहा है, copy करने को कुछ नहीं।",loading:"Live data आ रहा है…",loaded:"Live data आ गया",partial:"कुछ data नहीं आया। जो आया वह दिख रहा है। Refresh दबाएं।",failed:"Data नहीं आया। Connection देखकर Refresh दबाएं।",sectionError:"यह section नहीं आया। Refresh दबाएं।",appsLoading:"App fees आ रही है…",appsError:"App fees नहीं आई। Refresh दबाएं।",noApps:"कोई app नहीं मिला।",final:"final",vsPrevDay:"पिछले दिन से",vsPrevPeriod:"पिछले period से",last24h:"पिछले 24 घंटे",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"आज यानी UTC calendar day अब तक, hourly। Data as of",dailyOnlyNote:"daily update होता है, इसलिए Today में आखिरी final दिन दिख रहा है।",lastDays:"final दिन, आखिरी",axisFrom:"y-axis शुरू",dragHint:"Drag करके घुमाएं · pinch या scroll से zoom",noRangeData:"इस range का data अभी नहीं है।",appsCount:"apps की fees है",periodExplain:"Period बदलने पर count बदलता है, लंबे समय में ज्यादा apps fees पाते हैं।",circleNote:"Fees वाले सभी apps Base के चारों ओर हैं। Circle size = चुने period की fees। App tap करें।",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"इस period का percent change source नहीं देता",mileText:"कुल transactions",mileWay:"रास्ते का",mileTo:"से",mileGo:"बाकी",mileBasis:"Source series के daily data का योग, तक",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block अभी नहीं मिल रहा (Base RPC)। नीचे का daily data ठीक है।",asOf:"as of",utcDay:"UTC दिन",weeklyTitle:"Base साप्ताहिक recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"पिछले 7 दिनों से",posterTitle:"आंकड़ों में Base",finalDay:"final दिन"},
+zh:{dark:"深色",light:"浅色",today:"今天",resetView:"重置视图",hideAll:"隐藏全部应用",searchApps:"搜索应用",short:"简短",dataHeavy:"数据版",story:"故事版",white:"白色",black:"黑色",blue:"蓝色",square:"方形",downloadPoster:"下载海报",downloaded:"海报已下载。",downloadFail:"下载失败。长按预览保存。",copied:"已复制。",copyFail:"复制失败。文本已选中，请长按或按 Ctrl+C。",noDataCopy:"数据仍在加载，暂无可复制内容。",loading:"正在加载实时数据…",loaded:"实时数据已加载",partial:"部分数据未能加载，已显示加载成功的部分。点刷新重试。",failed:"数据未能加载。检查连接后点刷新。",sectionError:"此部分未能加载。点刷新重试。",appsLoading:"应用费用加载中…",appsError:"应用费用未能加载。点刷新重试。",noApps:"没有匹配的应用。",final:"完整日",vsPrevDay:"较前一天",vsPrevPeriod:"较上一周期",last24h:"过去 24 小时",m_txcount:"交易量",m_daa:"活跃地址",m_tvl:"TVL / 总锁定价值",m_stables_mcap:"稳定币",m_fees:"链费用",m_txcosts:"交易成本中位数",m_throughput:"每秒 gas (Mgas/s)",m_app_revenue:"应用费用",dailyTx:"每日交易量",dexVol:"DEX 交易量",todayNote:"今天指 UTC 日历日至今（每小时）。数据截至",dailyOnlyNote:"仅每日更新，所以今天显示最新完整日，不编造每小时数据。",lastDays:"个完整日，最新",axisFrom:"y 轴起始于",dragHint:"拖动旋转 · 双指或滚动缩放",noRangeData:"此范围暂无数据。",appsCount:"个应用有费用",periodExplain:"周期越长，有费用的应用越多，所以数量会变化。",circleNote:"所有有费用的应用环绕 Base。圆圈大小 = 所选周期费用。点应用看详情。",top10:"前 10 应用",share:"占比",feesWord:"费用",noChange:"此周期来源不提供百分比变化",mileText:"总交易量",mileWay:"进度",mileTo:"到",mileGo:"还差",mileBasis:"来源序列每日数据之和，截至",live:"实时",block:"区块",gas:"Gas",liveUnavailable:"实时区块暂时不可用 (Base RPC)。下方每日数据仍可用。",asOf:"截至",utcDay:"UTC 日",weeklyTitle:"Base 每周回顾",txWord:"交易量",daaAvg:"活跃地址（日均）",vsPrev7:"较之前 7 天",posterTitle:"数字看 Base",finalDay:"完整日"},
+ko:{dark:"다크",light:"라이트",today:"오늘",resetView:"보기 초기화",hideAll:"앱 숨기기",searchApps:"앱 검색",short:"짧게",dataHeavy:"데이터 중심",story:"스토리",white:"흰색",black:"검정",blue:"파란색",square:"정사각형",downloadPoster:"포스터 다운로드",downloaded:"포스터가 다운로드됐습니다.",downloadFail:"다운로드 실패. 미리보기를 길게 눌러 저장하세요.",copied:"복사됐습니다.",copyFail:"복사 실패. 텍스트가 선택됐으니 길게 누르거나 Ctrl+C 하세요.",noDataCopy:"데이터 로딩 중이라 복사할 내용이 없습니다.",loading:"실시간 데이터 로딩 중…",loaded:"실시간 데이터 로드됨",partial:"일부 데이터를 불러오지 못했습니다. 불러온 부분만 표시합니다. 새로고침하세요.",failed:"데이터를 불러오지 못했습니다. 연결 확인 후 새로고침하세요.",sectionError:"이 섹션을 불러오지 못했습니다. 새로고침하세요.",appsLoading:"앱 수수료 로딩 중…",appsError:"앱 수수료를 불러오지 못했습니다. 새로고침하세요.",noApps:"일치하는 앱이 없습니다.",final:"확정",vsPrevDay:"전일 대비",vsPrevPeriod:"이전 기간 대비",last24h:"지난 24시간",m_txcount:"거래량",m_daa:"활성 주소",m_tvl:"TVL / 총 예치 가치",m_stables_mcap:"스테이블코인",m_fees:"체인 수수료",m_txcosts:"중간 거래 비용",m_throughput:"초당 가스 (Mgas/s)",m_app_revenue:"앱 수수료",dailyTx:"일일 거래량",dexVol:"DEX 거래량",todayNote:"오늘은 UTC 달력일 지금까지, 시간별입니다. 데이터 기준",dailyOnlyNote:"매일만 업데이트되어 오늘은 최근 확정일을 표시합니다.",lastDays:"확정일, 최근",axisFrom:"y축 시작",dragHint:"드래그 회전 · 핀치/스크롤 줌",noRangeData:"이 범위의 데이터가 없습니다.",appsCount:"개 앱 수수료 있음",periodExplain:"기간이 길수록 수수료 있는 앱이 많아 개수가 바뀝니다.",circleNote:"수수료 있는 모든 앱이 Base를 둘러쌉니다. 원 크기 = 선택 기간 수수료. 앱을 눌러보세요.",top10:"상위 10개 앱",share:"비중",feesWord:"수수료",noChange:"이 기간은 출처에서 변화율을 주지 않습니다",mileText:"총 거래량",mileWay:"진행",mileTo:"에서",mileGo:"남음",mileBasis:"출처 일별 데이터 합계, 기준",live:"실시간",block:"블록",gas:"가스",liveUnavailable:"실시간 블록을 가져올 수 없습니다 (Base RPC). 아래 일별 데이터는 정상입니다.",asOf:"기준",utcDay:"UTC 일",weeklyTitle:"Base 주간 요약",txWord:"거래량",daaAvg:"활성 주소 (일평균)",vsPrev7:"이전 7일 대비",posterTitle:"숫자로 보는 Base",finalDay:"확정일"},
+es:{dark:"Oscuro",light:"Claro",today:"Hoy",resetView:"Restablecer vista",hideAll:"Ocultar apps",searchApps:"Buscar apps",short:"Corto",dataHeavy:"Con datos",story:"Historia",white:"Blanco",black:"Negro",blue:"Azul",square:"Cuadrado",downloadPoster:"Descargar póster",downloaded:"Póster descargado.",downloadFail:"La descarga falló. Mantén pulsada la vista previa para guardarla.",copied:"Copiado.",copyFail:"No se pudo copiar. El texto está seleccionado, mantén pulsado o Ctrl+C.",noDataCopy:"Los datos aún cargan, nada que copiar todavía.",loading:"Cargando datos en vivo…",loaded:"Datos en vivo cargados",partial:"Algunos datos no cargaron. Se muestra lo que sí cargó. Toca Actualizar.",failed:"No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.",sectionError:"Esta sección no cargó. Toca Actualizar.",appsLoading:"Cargando comisiones de apps…",appsError:"No cargaron las comisiones. Toca Actualizar.",noApps:"Ninguna app coincide.",final:"final",vsPrevDay:"vs día anterior",vsPrevPeriod:"vs periodo anterior",last24h:"últimas 24 horas",m_txcount:"Transacciones",m_daa:"Direcciones activas",m_tvl:"TVL / Valor total asegurado",m_stables_mcap:"Stablecoins",m_fees:"Comisiones de la cadena",m_txcosts:"Coste medio por tx",m_throughput:"Gas por segundo (Mgas/s)",m_app_revenue:"Comisiones de apps",dailyTx:"Transacciones diarias",dexVol:"Volumen DEX",todayNote:"Hoy es el día UTC hasta ahora, por horas. Datos al",dailyOnlyNote:"se actualiza a diario, Hoy muestra el último día final.",lastDays:"días finales, último",axisFrom:"el eje y empieza en",dragHint:"Arrastra para girar · pellizca o desplaza para zoom",noRangeData:"Sin datos para este rango.",appsCount:"apps con comisiones",periodExplain:"El conteo cambia por periodo porque más apps ganan comisiones en ventanas largas.",circleNote:"Todas las apps con comisiones rodean Base. Tamaño = comisiones del periodo. Toca una app.",top10:"Top 10 apps",share:"cuota",feesWord:"comisiones",noChange:"la fuente no da cambio porcentual en este periodo",mileText:"transacciones totales",mileWay:"del camino de",mileTo:"a",mileGo:"restantes",mileBasis:"Suma de datos diarios de la serie hasta",live:"En vivo",block:"Bloque",gas:"Gas",liveUnavailable:"Bloque en vivo no disponible (Base RPC). Los datos diarios siguen bien.",asOf:"al",utcDay:"día UTC",weeklyTitle:"Resumen semanal Base",txWord:"Transacciones",daaAvg:"Direcciones activas (media diaria)",vsPrev7:"vs 7 días anteriores",posterTitle:"Base en números",finalDay:"día final"},
+ja:{dark:"ダーク",light:"ライト",today:"今日",resetView:"表示をリセット",hideAll:"アプリを隠す",searchApps:"アプリ検索",short:"短め",dataHeavy:"データ多め",story:"ストーリー",white:"白",black:"黒",blue:"青",square:"正方形",downloadPoster:"ポスターをダウンロード",downloaded:"ポスターをダウンロードしました。",downloadFail:"ダウンロード失敗。プレビューを長押しして保存してください。",copied:"コピーしました。",copyFail:"コピー失敗。テキスト選択中です。長押しまたは Ctrl+C。",noDataCopy:"データ読み込み中で、まだコピーできません。",loading:"ライブデータ読み込み中…",loaded:"ライブデータ読み込み完了",partial:"一部のデータが読み込めませんでした。読み込めた分を表示します。更新してください。",failed:"データを読み込めませんでした。接続を確認して更新してください。",sectionError:"このセクションを読み込めませんでした。更新してください。",appsLoading:"アプリ手数料読み込み中…",appsError:"アプリ手数料を読み込めませんでした。更新してください。",noApps:"一致するアプリがありません。",final:"確定",vsPrevDay:"前日比",vsPrevPeriod:"前期間比",last24h:"過去24時間",m_txcount:"取引数",m_daa:"アクティブアドレス",m_tvl:"TVL / 総預かり価値",m_stables_mcap:"ステーブルコイン",m_fees:"チェーン手数料",m_txcosts:"取引コスト中央値",m_throughput:"毎秒ガス (Mgas/s)",m_app_revenue:"アプリ手数料",dailyTx:"1日の取引数",dexVol:"DEX 出来高",todayNote:"今日は UTC の暦日ここまで、時間別。データ時点",dailyOnlyNote:"毎日更新のため、今日は最新の確定日を表示します。",lastDays:"確定日、最新",axisFrom:"y軸の開始",dragHint:"ドラッグで回転 · ピンチ/スクロールでズーム",noRangeData:"この期間のデータがありません。",appsCount:"アプリに手数料あり",periodExplain:"期間が長いほど手数料のあるアプリが増えるため数が変わります。",circleNote:"手数料のある全アプリが Base を囲みます。円の大きさ = 選択期間の手数料。アプリをタップ。",top10:"上位10アプリ",share:"シェア",feesWord:"手数料",noChange:"この期間は出典が変化率を出しません",mileText:"総取引数",mileWay:"の進み具合",mileTo:"から",mileGo:"残り",mileBasis:"出典シリーズの日次データ合計、時点",live:"ライブ",block:"ブロック",gas:"ガス",liveUnavailable:"ライブブロック取得不可 (Base RPC)。下の日次データは正常です。",asOf:"時点",utcDay:"UTC 日",weeklyTitle:"Base 週間まとめ",txWord:"取引数",daaAvg:"アクティブアドレス（日平均）",vsPrev7:"前7日比",posterTitle:"数字で見る Base",finalDay:"確定日"},
+ar:{dark:"داكن",light:"فاتح",today:"اليوم",resetView:"إعادة العرض",hideAll:"إخفاء التطبيقات",searchApps:"بحث التطبيقات",short:"قصير",dataHeavy:"بيانات",story:"قصة",white:"أبيض",black:"أسود",blue:"أزرق",square:"مربع",downloadPoster:"تنزيل الملصق",downloaded:"تم تنزيل الملصق.",downloadFail:"فشل التنزيل. اضغط مطولا على المعاينة للحفظ.",copied:"تم النسخ.",copyFail:"فشل النسخ. النص محدد، اضغط مطولا أو Ctrl+C.",noDataCopy:"البيانات ما زالت تحمل، لا شيء للنسخ بعد.",loading:"جار تحميل البيانات المباشرة…",loaded:"تم تحميل البيانات المباشرة",partial:"بعض البيانات لم تحمل. المعروض ما حمل. اضغط تحديث.",failed:"تعذر تحميل البيانات. تحقق من الاتصال واضغط تحديث.",sectionError:"تعذر تحميل هذا القسم. اضغط تحديث.",appsLoading:"جار تحميل رسوم التطبيقات…",appsError:"تعذر تحميل رسوم التطبيقات. اضغط تحديث.",noApps:"لا تطبيق يطابق البحث.",final:"نهائي",vsPrevDay:"مقارنة باليوم السابق",vsPrevPeriod:"مقارنة بالفترة السابقة",last24h:"آخر 24 ساعة",m_txcount:"المعاملات",m_daa:"العناوين النشطة",m_tvl:"TVL / القيمة الإجمالية",m_stables_mcap:"العملات المستقرة",m_fees:"رسوم السلسلة",m_txcosts:"وسيط تكلفة المعاملة",m_throughput:"الغاز بالثانية (Mgas/s)",m_app_revenue:"رسوم التطبيقات",dailyTx:"المعاملات اليومية",dexVol:"حجم DEX",todayNote:"اليوم هو يوم UTC حتى الآن بالساعة. البيانات حتى",dailyOnlyNote:"يحدث يوميا، لذا اليوم يعرض آخر يوم نهائي.",lastDays:"أيام نهائية، الأحدث",axisFrom:"محور y يبدأ من",dragHint:"اسحب للتدوير · قرص أو مرر للتقريب",noRangeData:"لا بيانات لهذه الفترة.",appsCount:"تطبيق برسوم",periodExplain:"يتغير العدد حسب الفترة لأن تطبيقات أكثر تكسب رسوما في النوافذ الأطول.",circleNote:"كل التطبيقات برسوم حول Base. حجم الدائرة = رسوم الفترة. اضغط تطبيقا.",top10:"أفضل 10 تطبيقات",share:"حصة",feesWord:"رسوم",noChange:"المصدر لا يعطي نسبة تغير لهذه الفترة",mileText:"إجمالي المعاملات",mileWay:"من الطريق من",mileTo:"إلى",mileGo:"متبقي",mileBasis:"مجموع البيانات اليومية في السلسلة حتى",live:"مباشر",block:"الكتلة",gas:"الغاز",liveUnavailable:"الكتلة المباشرة غير متاحة (Base RPC). البيانات اليومية تعمل.",asOf:"حتى",utcDay:"يوم UTC",weeklyTitle:"ملخص Base الأسبوعي",txWord:"المعاملات",daaAvg:"العناوين النشطة (متوسط يومي)",vsPrev7:"مقارنة بآخر 7 أيام",posterTitle:"Base بالأرقام",finalDay:"يوم نهائي"},
+pt:{dark:"Escuro",light:"Claro",today:"Hoje",resetView:"Redefinir vista",hideAll:"Ocultar apps",searchApps:"Buscar apps",short:"Curto",dataHeavy:"Com dados",story:"História",white:"Branco",black:"Preto",blue:"Azul",square:"Quadrado",downloadPoster:"Baixar pôster",downloaded:"Pôster baixado.",downloadFail:"Download falhou. Pressione a prévia para salvar.",copied:"Copiado.",copyFail:"Não copiou. Texto selecionado, pressione ou Ctrl+C.",noDataCopy:"Dados ainda carregando, nada para copiar.",loading:"Carregando dados ao vivo…",loaded:"Dados ao vivo carregados",partial:"Alguns dados não carregaram. Mostrando o que carregou. Toque Atualizar.",failed:"Não foi possível carregar. Verifique a conexão e toque Atualizar.",sectionError:"Esta seção não carregou. Toque Atualizar.",appsLoading:"Carregando taxas de apps…",appsError:"Taxas de apps não carregaram. Toque Atualizar.",noApps:"Nenhum app corresponde.",final:"final",vsPrevDay:"vs dia anterior",vsPrevPeriod:"vs período anterior",last24h:"últimas 24 horas",m_txcount:"Transações",m_daa:"Endereços ativos",m_tvl:"TVL / Valor total assegurado",m_stables_mcap:"Stablecoins",m_fees:"Taxas da rede",m_txcosts:"Custo mediano por tx",m_throughput:"Gas por segundo (Mgas/s)",m_app_revenue:"Taxas de apps",dailyTx:"Transações diárias",dexVol:"Volume DEX",todayNote:"Hoje é o dia UTC até agora, por hora. Dados até",dailyOnlyNote:"atualiza diariamente, Hoje mostra o último dia final.",lastDays:"dias finais, último",axisFrom:"eixo y começa em",dragHint:"Arraste para girar · pinça ou role para zoom",noRangeData:"Sem dados neste período.",appsCount:"apps com taxas",periodExplain:"A contagem muda por período porque mais apps ganham taxas em janelas longas.",circleNote:"Todos os apps com taxas cercam a Base. Tamanho = taxas do período. Toque num app.",top10:"Top 10 apps",share:"fatia",feesWord:"taxas",noChange:"a fonte não dá variação percentual neste período",mileText:"transações totais",mileWay:"do caminho de",mileTo:"a",mileGo:"restantes",mileBasis:"Soma dos dados diários da série até",live:"Ao vivo",block:"Bloco",gas:"Gas",liveUnavailable:"Bloco ao vivo indisponível (Base RPC). Dados diários seguem ok.",asOf:"até",utcDay:"dia UTC",weeklyTitle:"Resumo semanal Base",txWord:"Transações",daaAvg:"Endereços ativos (média diária)",vsPrev7:"vs 7 dias anteriores",posterTitle:"Base em números",finalDay:"dia final"},
+fr:{dark:"Sombre",light:"Clair",today:"Aujourd'hui",resetView:"Réinitialiser la vue",hideAll:"Masquer les apps",searchApps:"Chercher des apps",short:"Court",dataHeavy:"Données",story:"Histoire",white:"Blanc",black:"Noir",blue:"Bleu",square:"Carré",downloadPoster:"Télécharger l'affiche",downloaded:"Affiche téléchargée.",downloadFail:"Téléchargement échoué. Appui long sur l'aperçu pour enregistrer.",copied:"Copié.",copyFail:"Copie échouée. Texte sélectionné, appui long ou Ctrl+C.",noDataCopy:"Données en cours de chargement, rien à copier.",loading:"Chargement des données en direct…",loaded:"Données en direct chargées",partial:"Certaines données n'ont pas chargé. Affichage de ce qui a chargé. Touchez Actualiser.",failed:"Données non chargées. Vérifiez la connexion et touchez Actualiser.",sectionError:"Cette section n'a pas chargé. Touchez Actualiser.",appsLoading:"Chargement des frais d'apps…",appsError:"Frais d'apps non chargés. Touchez Actualiser.",noApps:"Aucune app ne correspond.",final:"final",vsPrevDay:"vs jour précédent",vsPrevPeriod:"vs période précédente",last24h:"dernières 24 heures",m_txcount:"Transactions",m_daa:"Adresses actives",m_tvl:"TVL / Valeur totale sécurisée",m_stables_mcap:"Stablecoins",m_fees:"Frais de chaîne",m_txcosts:"Coût médian par tx",m_throughput:"Gas par seconde (Mgas/s)",m_app_revenue:"Frais d'apps",dailyTx:"Transactions quotidiennes",dexVol:"Volume DEX",todayNote:"Aujourd'hui est le jour UTC jusqu'ici, par heure. Données au",dailyOnlyNote:"mis à jour chaque jour, Aujourd'hui montre le dernier jour final.",lastDays:"jours finaux, dernier",axisFrom:"l'axe y commence à",dragHint:"Glisser pour tourner · pincer ou défiler pour zoomer",noRangeData:"Pas de données pour cette période.",appsCount:"apps avec frais",periodExplain:"Le nombre change selon la période car plus d'apps gagnent des frais sur de longues fenêtres.",circleNote:"Toutes les apps avec frais entourent Base. Taille = frais de la période. Touchez une app.",top10:"Top 10 apps",share:"part",feesWord:"frais",noChange:"la source ne donne pas de variation pour cette période",mileText:"transactions totales",mileWay:"du chemin de",mileTo:"à",mileGo:"restantes",mileBasis:"Somme des données quotidiennes de la série jusqu'au",live:"En direct",block:"Bloc",gas:"Gas",liveUnavailable:"Bloc en direct indisponible (Base RPC). Les données quotidiennes fonctionnent.",asOf:"au",utcDay:"jour UTC",weeklyTitle:"Résumé hebdomadaire Base",txWord:"Transactions",daaAvg:"Adresses actives (moyenne quotidienne)",vsPrev7:"vs 7 jours précédents",posterTitle:"Base en chiffres",finalDay:"jour final"}
 };
 const I18N={
  en:{refresh:"Refresh",dashboard:"Dashboard",weekly:"Weekly recap",liveLoading:"Live block and gas loading…",heroH:"Base in numbers",heroSub:"The latest final day beside today so far, live.",todayEst:"Today so far · live estimate",todayEstNote:"Estimate from hourly data plus new blocks. Official total comes later.",keyH:"Key numbers",keySub:"Latest final day unless a card says otherwise.",chartH:"Base over time",chartSub:"Pick a metric and range. 2D and 3D are yours to switch.",compH:"Daily transactions vs other chains",compSub:"Base against Ethereum, Arbitrum, Optimism and Polygon. In 3D, smallest in front, Base tallest at the back.",appsH:"Top apps by fees",showAll:"Show all apps",mileH:"Milestone",mileSub:"Total Base transactions toward the next billion.",postH:"Copy daily post",postSub:"Ready text in your language. Copy only — nothing posts automatically.",copy:"Copy daily post",posterH:"Poster download",posterSub:"White, black or blue. 16:9 or square, with the Base square logo.",weeklyH:"Weekly recap",weeklySub:"Last 7 final days against the 7 before.",copyWeekly:"Copy weekly recap",sourcesH:"Sources",srcGtp:"transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison (daily and hourly).",srcLlama:"top apps by fees, DEX volume.",srcRpc:"latest block, gas price and live transaction counting (mainnet.base.org).",srcBrand:"Base square logo and Basemark, used exactly as supplied.",footNote:"Numbers are fetched live in your browser from the sources above. Dates shown are the data dates, in UTC."},
@@ -30,262 +78,6 @@ const I18N={
  pt:{refresh:"Atualizar",dashboard:"Painel",weekly:"Resumo semanal",liveLoading:"Carregando bloco e gas ao vivo…",heroH:"Base em números",heroSub:"O último dia final ao lado de hoje até agora, ao vivo.",todayEst:"Hoje até agora · estimativa ao vivo",todayEstNote:"Estimativa com dados por hora e blocos novos. O total oficial vem depois.",keyH:"Números principais",keySub:"Último dia final, salvo indicação no cartão.",chartH:"Base ao longo do tempo",chartSub:"Escolha métrica e período. Alterne entre 2D e 3D.",compH:"Transações diárias vs outras redes",compSub:"Base contra Ethereum, Arbitrum, Optimism e Polygon. Em 3D, o menor na frente e a Base, a mais alta, atrás.",appsH:"Principais apps por taxas",showAll:"Mostrar todos os apps",mileH:"Marco",mileSub:"Total de transações da Base rumo ao próximo bilhão.",postH:"Copiar post diário",postSub:"Texto pronto no seu idioma. Só copiar, nada publica sozinho.",copy:"Copiar post diário",posterH:"Baixar pôster",posterSub:"Branco, preto ou azul. 16:9 ou quadrado, com o logo quadrado da Base.",weeklyH:"Resumo semanal",weeklySub:"Últimos 7 dias finais contra os 7 anteriores.",copyWeekly:"Copiar resumo semanal",sourcesH:"Fontes",srcGtp:"transações, endereços ativos, TVL, stablecoins, taxas da rede, custo mediano por tx, gas por segundo, taxas de apps e comparação de redes.",srcLlama:"apps por taxas e volume DEX.",srcRpc:"último bloco, preço do gas e contagem ao vivo (mainnet.base.org).",srcBrand:"logo quadrado da Base e Basemark oficiais, como fornecidos.",footNote:"Os números são buscados ao vivo no seu navegador. As datas são dos dados, em UTC."},
  fr:{refresh:"Actualiser",dashboard:"Tableau de bord",weekly:"Résumé hebdomadaire",liveLoading:"Chargement du bloc et du gas en direct…",heroH:"Base en chiffres",heroSub:"Le dernier jour final à côté d'aujourd'hui jusqu'ici, en direct.",todayEst:"Aujourd'hui jusqu'ici · estimation en direct",todayEstNote:"Estimation à partir des données horaires et des nouveaux blocs. Le total officiel vient plus tard.",keyH:"Chiffres clés",keySub:"Dernier jour final sauf mention sur la carte.",chartH:"Base dans le temps",chartSub:"Choisissez la métrique et la période. Basculez entre 2D et 3D.",compH:"Transactions quotidiennes vs autres chaînes",compSub:"Base face à Ethereum, Arbitrum, Optimism et Polygon. En 3D, le plus petit devant, Base le plus haut derrière.",appsH:"Meilleures apps par frais",showAll:"Afficher toutes les apps",mileH:"Étape",mileSub:"Transactions totales Base vers le prochain milliard.",postH:"Copier le post du jour",postSub:"Texte prêt dans votre langue. Copie seulement, rien ne se publie tout seul.",copy:"Copier le post du jour",posterH:"Télécharger l'affiche",posterSub:"Blanc, noir ou bleu. 16:9 ou carré, avec le logo carré Base.",weeklyH:"Résumé hebdomadaire",weeklySub:"Les 7 derniers jours finaux contre les 7 précédents.",copyWeekly:"Copier le résumé",sourcesH:"Sources",srcGtp:"transactions, adresses actives, TVL, stablecoins, frais de chaîne, coût médian par tx, gas par seconde, frais d'apps et comparaison des chaînes.",srcLlama:"apps par frais et volume DEX.",srcRpc:"dernier bloc, prix du gas et comptage en direct (mainnet.base.org).",srcBrand:"logo carré Base et Basemark officiels, tels que fournis.",footNote:"Les chiffres sont récupérés en direct dans votre navigateur. Les dates sont celles des données, en UTC."}
 };
-let lang=localStorage.getItem("bd-lang")||"en";
-let theme=localStorage.getItem("bd-theme")||"light";
-const state={series:{},hourly:{},feesApps:null,dex:null,mainRange:localStorage.getItem("bd-main-range")||"30d",compRange:localStorage.getItem("bd-comp-range")||"30d",
- mainMode:localStorage.getItem("bd-main-mode")||"2d",compMode:localStorage.getItem("bd-comp-mode")||"2d",mapMode:localStorage.getItem("bd-map-mode")||"2d",
- mapPeriod:localStorage.getItem("bd-map-period")||"1d",listPeriod:localStorage.getItem("bd-list-period")||"1d",
- metric:"txcount",postStyle:"short",posterBg:"white",liveBase:null,liveExtra:0,lastBlock:null,view3d:{main:{yaw:-.35,pitch:.55,zoom:1},comp:{yaw:-.35,pitch:.55,zoom:1},map:{yaw:0,pitch:.9}}};
-function fmtInt(v){return v==null||isNaN(v)?"—":Math.round(v).toLocaleString("en-US")}
-function fmtUSD(v){if(v==null||isNaN(v))return"—";const a=Math.abs(v);if(a>=1e9)return"$"+(v/1e9).toFixed(2)+"B";if(a>=1e6)return"$"+(v/1e6).toFixed(2)+"M";if(a>=1e3)return"$"+(v/1e3).toFixed(1)+"K";return"$"+v.toFixed(2)}
-function fmtDate(ts){return new Date(ts).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
-function pct(cur,prev){if(cur==null||prev==null||prev===0)return null;return (cur-prev)/Math.abs(prev)*100}
-function deltaHTML(p,suffix=" vs prev day"){if(p==null||isNaN(p))return"";const up=p>=0;return `<span class="${up?"up":"down"}">${up?"▲":"▼"} ${Math.abs(p).toFixed(1)}%</span>${suffix}`}
-async function fetchJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(url+" "+r.status);return r.json()}
-function gtp(chain,metric){return fetchJSON(`https://api.growthepie.xyz/v1/metrics/chains/${chain}/${metric}.json`)}
-function parseSeries(j){const ts=j.details.timeseries;const daily=(ts.daily?.data||[]).map(d=>({t:d[0],v:d[1]}));const hourly=(ts.hourly?.data||[]).map(d=>({t:d[0],v:d[1]}));return{daily,hourly,updated:j.last_updated_utc}}
-
-async function loadData(){
- $("#status").textContent="Loading live data…";
- const jobs=[];
- for(const m of Object.keys(METRICS)) jobs.push(gtp("base",m).then(j=>{const p=parseSeries(j);state.series["base:"+m]=p.daily;state.hourly[m]=p.hourly}).catch(e=>console.warn(m,e)));
- for(const c of CHAINS.filter(c=>c.key!=="base")) jobs.push(gtp(c.key,"txcount").then(j=>{const p=parseSeries(j);state.series[c.key+":txcount"]=p.daily;state.hourly[c.key+":txcount"]=p.hourly}).catch(e=>console.warn(c.key,e)));
- jobs.push(fetchJSON("https://api.llama.fi/overview/fees/base?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=false").then(j=>state.feesApps=j).catch(e=>console.warn("fees",e)));
- jobs.push(fetchJSON("https://api.llama.fi/overview/dexs/base?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true").then(j=>state.dex=j).catch(e=>console.warn("dex",e)));
- await Promise.all(jobs);
- const ok=Object.keys(state.series).length;
- $("#status").textContent=ok?`Live data loaded · ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}`:"Data could not be loaded. Check your connection and tap Refresh.";
- renderAll();
-}
-function latest(metric,chain="base"){const s=state.series[chain+":"+metric]||[];return s[s.length-1]||null}
-function prevOf(metric,chain="base"){const s=state.series[chain+":"+metric]||[];return s[s.length-2]||null}
-function renderAll(){renderHero();renderCards();drawMain();drawComp();renderApps();renderMilestone();renderPost();renderWeekly();drawPoster()}
-function renderHero(){
- const last=latest("txcount"),prev=prevOf("txcount");
- if(last){$("#heroFinalLabel").textContent="Transactions · "+fmtDate(last.t)+" · final";$("#heroFinal").textContent=fmtInt(last.v);
- $("#heroDelta").innerHTML=deltaHTML(pct(last.v,prev?.v));}
- const now=new Date();const dayStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
- const hrs=(state.hourly.txcount||[]).filter(d=>d.t>=dayStart);
- if(hrs.length){state.liveBase=hrs.reduce((a,d)=>a+d.v,0);updateLiveCounter()}
- else $("#heroLive").textContent="—";
-}
-function updateLiveCounter(){if(state.liveBase!=null)$("#heroLive").textContent=fmtInt(state.liveBase+state.liveExtra)}
-function card(label,val,p,when){return `<div class="metric"><div class="label">${label}</div><div class="val">${val}</div><div>${deltaHTML(p)}</div><div class="when">${when||""}</div></div>`}
-function renderCards(){
- const out=[];
- const add=(metric,label)=>{const l=latest(metric),p=prevOf(metric);if(l)out.push(card(label,METRICS[metric].fmt(l.v),pct(l.v,p?.v),fmtDate(l.t)+" · final"))};
- add("txcount","Daily transactions");add("daa","Active addresses");add("tvl","TVL / Total value secured");
- add("stables_mcap","Stablecoins");add("fees","Chain fees");add("app_revenue","App fees");
- if(state.dex)out.push(card("DEX volume (24h)",fmtUSD(state.dex.total24h),state.dex.change_1d,"DefiLlama · last 24h"));
- add("txcosts","Median tx cost");add("throughput","Gas per second (Mgas/s)");
- $("#metricCards").innerHTML=out.join("")||"<p>No metric data loaded yet.</p>";
-}
-/* ---------- charts ---------- */
-function rangeData(daily,hourly,range){
- if(range==="today"){const cut=Date.now()-24*3600*1000;return{pts:(hourly||[]).filter(d=>d.t>=cut),hourly:true}}
- const days=parseInt(range);return{pts:(daily||[]).slice(-days),hourly:false};
-}
-function setupCanvas(cv){const r=cv.parentElement.getBoundingClientRect();const dpr=window.devicePixelRatio||1;
- cv.width=r.width*dpr;cv.height=r.height*dpr;const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);return{ctx,w:r.width,h:r.height}}
-function axisFmt(v){if(Math.abs(v)>=1e9)return(v/1e9).toFixed(1)+"B";if(Math.abs(v)>=1e6)return(v/1e6).toFixed(1)+"M";if(Math.abs(v)>=1e3)return(v/1e3).toFixed(0)+"K";if(Math.abs(v)<1&&v!==0)return v.toFixed(4);return Math.round(v).toLocaleString()}
-function draw2D(cv,tip,seriesList,fmt){
- const{ctx,w,h}=setupCanvas(cv);const dark=theme==="dark";
- ctx.clearRect(0,0,w,h);ctx.fillStyle=dark?"#000":"#fff";ctx.fillRect(0,0,w,h);
- const all=seriesList.flatMap(s=>s.pts);if(!all.length){ctx.fillStyle=dark?"#fff":"#000";ctx.font="16px system-ui";ctx.fillText("No data for this range yet.",24,44);return}
- let min=Math.min(...all.map(d=>d.v)),max=Math.max(...all.map(d=>d.v));if(min===max){min*=0.9;max*=1.1}
- const padL=64,padR=18,padT=24,padB=38;const X=t=>{const ts=all.map(d=>d.t);return padL+(t-Math.min(...ts))/(Math.max(...ts)-Math.min(...ts)||1)*(w-padL-padR)};
- const Y=v=>padT+(max-v)/(max-min)*(h-padT-padB);
- ctx.strokeStyle=dark?"#2a2a2a":"#e3e3e3";ctx.fillStyle=dark?"#bbb":"#555";ctx.font="12px system-ui";
- for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,y=Y(v);ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(w-padR,y);ctx.stroke();ctx.fillText(axisFmt(v),8,y+4)}
- const t0=Math.min(...all.map(d=>d.t)),t1=Math.max(...all.map(d=>d.t));
- ctx.fillText(fmtDate(t0),padL,h-12);const end=fmtDate(t1);ctx.fillText(end,w-padR-ctx.measureText(end).width,h-12);
- for(const s of seriesList){if(!s.pts.length)continue;
-  if(seriesList.length===1){ctx.beginPath();s.pts.forEach((d,i)=>i?ctx.lineTo(X(d.t),Y(d.v)):ctx.moveTo(X(d.t),Y(d.v)));
-   ctx.lineTo(X(s.pts[s.pts.length-1].t),h-padB);ctx.lineTo(X(s.pts[0].t),h-padB);ctx.closePath();
-   ctx.fillStyle="rgba(0,82,255,.14)";ctx.fill()}
-  ctx.beginPath();s.pts.forEach((d,i)=>i?ctx.lineTo(X(d.t),Y(d.v)):ctx.moveTo(X(d.t),Y(d.v)));
-  ctx.strokeStyle=s.color;ctx.lineWidth=s.color===BLUE?3:2;ctx.stroke();
-  const last=s.pts[s.pts.length-1];ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(X(last.t),Y(last.v),4,0,7);ctx.fill();
- }
- cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left;
-  let best=null;for(const s of seriesList)for(const d of s.pts){const dx=Math.abs(X(d.t)-mx);if(!best||dx<best.dx)best={dx,d,s}}
-  if(best){tip.style.display="block";tip.style.left=Math.min(mx+14,w-190)+"px";tip.style.top="18px";
-   tip.textContent=`${best.s.name} · ${fmtDate(best.d.t)} · ${fmt(best.d.v)}`}};
- cv.onpointerleave=()=>tip.style.display="none";
-}
-/* 3D: painter-sorted filled mountains / ribbon on black grid floor, no stars */
-function draw3D(cv,seriesList,fmt,view){
- const{ctx,w,h}=setupCanvas(cv);ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);
- const all=seriesList.flatMap(s=>s.pts);if(!all.length){ctx.fillStyle="#fff";ctx.font="16px system-ui";ctx.fillText("No data for this range yet.",24,44);return}
- const max=Math.max(...all.map(d=>d.v))||1;
- const t0=Math.min(...all.map(d=>d.t)),t1=Math.max(...all.map(d=>d.t));
- const lanes=seriesList.length;
- const proj=(x,y,z)=>{ // x 0..1 time, y 0..1 height, z lane depth
-  const cx=x-.5,cz=z-(lanes-1)/2;
-  const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),cp=Math.cos(view.pitch),sp=Math.sin(view.pitch);
-  const rx=cx*cy-cz*.28*sy, rz=cx*sy+cz*.28*cy;
-  const ry=y*cp-rz*sp, depth=y*sp+rz*cp;
-  const scale=Math.min(w,h*1.5)*1.05*view.zoom;
-  return{sx:w/2+rx*scale,sy:h*.78-ry*scale*.62,depth};
- };
- // grid floor
- ctx.strokeStyle="rgba(0,82,255,.35)";ctx.lineWidth=1;
- for(let i=0;i<=10;i++){const a=proj(i/10,0,-.6),b=proj(i/10,0,lanes-.4);ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);ctx.stroke();
-  const c=proj(0,0,-.6+i*(lanes+.2)/10),d=proj(1,0,-.6+i*(lanes+.2)/10);ctx.beginPath();ctx.moveTo(c.sx,c.sy);ctx.lineTo(d.sx,d.sy);ctx.stroke()}
- // order lanes far -> near by projected depth of lane centre
- const order=seriesList.map((s,i)=>({s,i,depth:proj(.5,0,i).depth})).sort((a,b)=>a.depth-b.depth);
- for(const{s,i}of order){if(!s.pts.length)continue;
-  ctx.beginPath();
-  s.pts.forEach((d,j)=>{const p=proj((d.t-t0)/((t1-t0)||1),d.v/max,i);j?ctx.lineTo(p.sx,p.sy):ctx.moveTo(p.sx,p.sy)});
-  const last=s.pts[s.pts.length-1],first=s.pts[0];
-  let p=proj((last.t-t0)/((t1-t0)||1),0,i);ctx.lineTo(p.sx,p.sy);
-  p=proj((first.t-t0)/((t1-t0)||1),0,i);ctx.lineTo(p.sx,p.sy);ctx.closePath();
-  ctx.globalAlpha=.82;ctx.fillStyle=s.color;ctx.fill();ctx.globalAlpha=1;
-  ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.beginPath();
-  s.pts.forEach((d,j)=>{const q=proj((d.t-t0)/((t1-t0)||1),d.v/max,i);j?ctx.lineTo(q.sx,q.sy):ctx.moveTo(q.sx,q.sy)});ctx.stroke();
-  const peak=s.pts.reduce((a,d)=>d.v>a.v?d:a,s.pts[0]);
-  const lp=proj((peak.t-t0)/((t1-t0)||1),peak.v/max,i);
-  ctx.font="bold 13px system-ui";ctx.fillStyle="#fff";
-  const label=`${s.name} ${fmt(last.v)}`;const tw=ctx.measureText(label).width;
-  ctx.fillText(label,Math.max(6,Math.min(lp.sx-tw/2,w-tw-6)),Math.max(18,lp.sy-10));
- }
- ctx.fillStyle="#bbb";ctx.font="12px system-ui";
- ctx.fillText(fmtDate(t0),14,h-12);const e=fmtDate(t1);ctx.fillText(e,w-14-ctx.measureText(e).width,h-12);
- ctx.fillText("Drag to rotate · pinch or scroll to zoom",14,22);
-}
-function attach3DControls(cv,view,redraw){
- let drag=null,pinch=null;
- cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
- cv.onpointermove=e=>{if(!drag)return;view.yaw+=(e.clientX-drag.x)*.008;view.pitch=Math.max(.15,Math.min(1.25,view.pitch+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};redraw()};
- cv.onpointerup=cv.onpointercancel=()=>drag=null;
- cv.onwheel=e=>{e.preventDefault();view.zoom=Math.max(.55,Math.min(2.2,view.zoom*(e.deltaY<0?1.08:.93)));redraw()};
- cv.ontouchmove=e=>{if(e.touches.length===2){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-  if(pinch)view.zoom=Math.max(.55,Math.min(2.2,view.zoom*d/pinch));pinch=d;redraw()}};
- cv.ontouchend=()=>pinch=null;
-}
-function drawMain(){
- const m=state.metric,meta=METRICS[m];
- const daily=state.series["base:"+m]||[],hourly=state.hourly[m]||[];
- let{pts}=rangeData(daily,hourly,state.mainRange);
- let note="";
- if(state.mainRange==="today"&&meta.dailyOnly){pts=daily.slice(-1);note=`${meta.label} updates daily only, so Today shows the latest final day (${pts[0]?fmtDate(pts[0].t):"—"}), not invented hourly data.`}
- else if(state.mainRange==="today")note="Today = last 24 hours, hourly (UTC).";
- else note=`Last ${state.mainRange.replace("d","")} final days · latest ${pts.length?fmtDate(pts[pts.length-1].t):"—"}.`;
- $("#mainNote").textContent=note;
- const list=[{name:meta.label,color:BLUE,pts}];
- if(state.mainMode==="3d"){draw3D($("#mainCanvas"),list,meta.fmt,state.view3d.main);attach3DControls($("#mainCanvas"),state.view3d.main,drawMain)}
- else draw2D($("#mainCanvas"),$("#mainTip"),list,meta.fmt);
-}
-function drawComp(){
- // order smallest (by latest) front -> Base tallest back: lanes front-to-back ascending, Base forced last lane
- const built=CHAINS.map(c=>{
-   const daily=state.series[c.key+":txcount"]||[];
-   const hourly=c.key==="base"?(state.hourly.txcount||[]):(state.hourly[c.key+":txcount"]||[]);
-   const{pts}=rangeData(daily,hourly,state.compRange);
-   return{...c,pts,last:pts.length?pts[pts.length-1].v:0};
- });
- const others=built.filter(c=>c.key!=="base").sort((a,b)=>a.last-b.last);
- const ordered=[...others,built.find(c=>c.key==="base")];
- $("#compLegend").innerHTML=CHAINS.map(c=>`<span><i style="background:${c.color}"></i>${c.name}</span>`).join("");
- if(state.compMode==="3d"){draw3D($("#compCanvas"),ordered,v=>fmtInt(v),state.view3d.comp);attach3DControls($("#compCanvas"),state.view3d.comp,drawComp)}
- else draw2D($("#compCanvas"),$("#compTip"),ordered,v=>fmtInt(v));
-}
-
-/* ---------- apps ---------- */
-function appsForPeriod(period){
- if(!state.feesApps?.protocols)return[];
- let rows;
- if(period==="15d"){
-   const bd=state.feesApps.totalDataChartBreakdown||[];
-   // last 15 complete days = entries before the final (partial/current) entry if present; use last 15 entries, compare previous 15
-   const sumRange=arr=>{const m={};for(const[,obj]of arr)for(const[k,v]of Object.entries(obj))m[k]=(m[k]||0)+(v||0);return m};
-   const cur=sumRange(bd.slice(-16,-1).length===15?bd.slice(-16,-1):bd.slice(-15));
-   const prev=sumRange(bd.slice(-31,-16));
-   const byName={};for(const p of state.feesApps.protocols)byName[p.displayName||p.name]=p;
-   rows=Object.entries(cur).filter(([,v])=>v>0).map(([name,v])=>{const p=byName[name]||{};
-     return{name,logo:p.logo||"",fees:v,change:prev[name]>0?pct(v,prev[name]):null}});
- }else{
-   const key={ "1d":"total24h","7d":"total7d","30d":"total30d"}[period];
-   const chKey={ "1d":"change_1d","7d":"change_7dover7d","30d":null}[period];
-   rows=state.feesApps.protocols.filter(p=>(p[key]||0)>0).map(p=>({name:p.displayName||p.name,logo:p.logo||"",fees:p[key],change:chKey?p[chKey]:null}));
- }
- rows.sort((a,b)=>b.fees-a.fees);
- const total=rows.reduce((a,r)=>a+r.fees,0);
- rows.forEach((r,i)=>{r.rank=i+1;r.share=total?r.fees/total*100:0});
- return rows;
-}
-function renderApps(){
- const rows=appsForPeriod(state.mapPeriod);
- $("#appsCount").textContent=rows.length?`${rows.length} apps with fees · ${state.mapPeriod} · circle size = ${state.mapPeriod} fees · tap an app for details`:"App fees loading…";
- $("#appsSub").textContent=`Every app with fees circles Base. Circle size = ${state.mapPeriod} fees. Tap an app for details.`;
- const plane=$("#orbitPlane");plane.innerHTML="";
- const size=plane.parentElement.clientWidth||800;
- const rings=[8,16,28,44,70,110,180,300];
- let idx=0;
- rings.forEach((cap,ri)=>{
-   const inRing=rows.slice(idx,idx+cap);if(!inRing.length)return;
-   const radiusPct=11+ri*5.4; // % of container
-   const ring=document.createElement("div");ring.className="ring";
-   ring.style.width=ring.style.height=(radiusPct*2)+"%";plane.appendChild(ring);
-   inRing.forEach((r,j)=>{
-     const ang=(j/inRing.length)*Math.PI*2 - Math.PI/2 + ri*.35;
-     const x=50+Math.cos(ang)*radiusPct, y=50+Math.sin(ang)*radiusPct;
-     const maxFees=rows[0]?.fees||1;
-     let d=Math.max(15,Math.min(62,14+48*Math.sqrt(r.fees/maxFees)));
-     if(ri>=3)d=Math.min(d,30); if(ri>=5)d=Math.min(d,22);
-     const b=document.createElement("button");b.className="app-dot";b.type="button";
-     b.style.cssText=`left:${x}%;top:${y}%;width:${d}px;height:${d}px;z-index:${100-ri}`;
-     b.title=`${r.rank}. ${r.name}`;
-     b.innerHTML=r.logo?`<img src="${r.logo}" alt="" loading="lazy" onerror="this.remove()">`:"";
-     b.onclick=()=>showAppDetail(r,state.mapPeriod);
-     plane.appendChild(b);
-     if(r.rank<=24){const s=document.createElement("span");s.className="app-rank";s.textContent=r.rank;
-       s.style.cssText=`left:${x}%;top:calc(${y}% - ${d/2+2}px);z-index:${101-ri}`;plane.appendChild(s)}
-     if(r.rank<=8){const s=document.createElement("span");s.className="app-name";s.textContent=r.name;
-       s.style.cssText=`left:${x}%;top:calc(${y}% + ${d/2+3}px)`;plane.appendChild(s)}
-   });
-   idx+=cap;
- });
- applyMapTransform();
- renderTop10();renderAllApps(rows);
-}
-function applyMapTransform(){
- const plane=$("#orbitPlane");
- if(state.mapMode==="3d")plane.style.transform=`rotateX(${state.view3d.map.pitch*38}deg) rotateZ(${state.view3d.map.yaw*40}deg) scale(.92)`;
- else plane.style.transform="";
-}
-function showAppDetail(r,period){
- const el=$("#appDetail");el.hidden=false;
- el.innerHTML=`<strong>${r.rank}. ${r.name}</strong> · ${period} fees <strong>${fmtUSD(r.fees)}</strong> · share ${r.share.toFixed(2)}%`+
-  (r.change!=null?` · ${deltaHTML(r.change," vs previous period")}`:" · no percent change from source for this period");
- el.scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-function renderAllApps(rows){
- const q=($("#appSearch").value||"").toLowerCase();
- const list=q?rows.filter(r=>r.name.toLowerCase().includes(q)):rows;
- $("#allApps").innerHTML=list.slice(0,400).map(r=>`<button type="button" data-rank="${r.rank}"><span>${r.rank}. ${r.name}</span><span>${fmtUSD(r.fees)}</span></button>`).join("")||"<p>No app matches.</p>";
- $$("#allApps button").forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.rank==b.dataset.rank);if(r)showAppDetail(r,state.mapPeriod)});
- if(q)$("#allApps").hidden=false;
-}
-function renderTop10(){
- const rows=appsForPeriod(state.listPeriod).slice(0,10);
- $("#listH").textContent=`Top 10 apps · ${state.listPeriod}`;
- $("#top10").innerHTML=rows.map(r=>`<li><span class="rank">${r.rank}</span>${r.logo?`<img src="${r.logo}" alt="" loading="lazy" onerror="this.remove()">`:""}<span class="nm">${r.name}</span><span class="fee">${fmtUSD(r.fees)}</span><span>${r.change!=null?deltaHTML(r.change,""):""}</span></li>`).join("")||"<li>Loading…</li>";
-}
-/* ---------- milestone / post / weekly / poster ---------- */
-function renderMilestone(){
- const s=state.series["base:txcount"]||[];if(!s.length)return;
- const total=s.reduce((a,d)=>a+d.v,0);const next=Math.ceil((total+1)/1e9)*1e9;const prev=next-1e9;
- const p=(total-prev)/1e9*100;
- $("#mileFill").style.width=p.toFixed(1)+"%";
- $("#mileText").innerHTML=`<strong>${fmtInt(total)}</strong> total transactions · ${p.toFixed(1)}% of the way from ${prev/1e9}B to ${next/1e9}B · ${fmtInt(next-total)} to go (sum of daily data to ${fmtDate(s[s.length-1].t)})`;
-}
-function postNumbers(){
- const tx=latest("txcount"),daa=latest("daa"),tvl=latest("tvl"),st=latest("stables_mcap"),fees=latest("fees"),cost=latest("txcosts");
- const rows=appsForPeriod("1d");
- return{date:tx?fmtDate(tx.t):"",tx:tx?.v,txPct:pct(tx?.v,prevOf("txcount")?.v),daa:daa?.v,tvl:tvl?.v,st:st?.v,fees:fees?.v,cost:cost?.v,
-  dex:state.dex?.total24h,topApp:rows[0]?.name,topAppFees:rows[0]?.fees};
-}
 const POST_I18N={
  en:{did:"Base did",txOn:"transactions on",vs:"vs prev day",aa:"Active addresses",cost:"Median tx cost",title:"Base in numbers",tx:"Transactions",tvl:"TVL",st:"Stablecoins",fees:"Chain fees",leader:"App fees leader (24h)",dex:"DEX volume (24h)",story1:"Another big day on Base.",story2:"handled",story3:"with",story4:"active addresses and a median transaction cost of just",story5:"TVL sits at",story6:"and stablecoins at",story7:"while",story8:"led app fees over the last 24 hours."},
  bn:{did:"Base-এ হয়েছে",txOn:"transactions,",vs:"আগের দিনের তুলনায়",aa:"Active addresses",cost:"Median tx cost",title:"সংখ্যায় Base",tx:"Transactions",tvl:"TVL",st:"Stablecoins",fees:"Chain fees",leader:"App fees-এ শীর্ষ (24h)",dex:"DEX volume (24h)",story1:"Base-এ আরেকটা বড় দিন।",story2:"হয়েছে",story3:"সাথে",story4:"active addresses, median transaction cost মাত্র",story5:"TVL আছে",story6:"আর stablecoins",story7:"আর",story8:"শেষ 24 ঘণ্টায় app fees-এ শীর্ষে ছিল।"},
@@ -298,142 +90,760 @@ const POST_I18N={
  pt:{did:"A Base fez",txOn:"transações em",vs:"vs dia anterior",aa:"Endereços ativos",cost:"Custo mediano por tx",title:"Base em números",tx:"Transações",tvl:"TVL",st:"Stablecoins",fees:"Taxas da rede",leader:"Líder em taxas de apps (24h)",dex:"Volume DEX (24h)",story1:"Outro grande dia na Base.",story2:"processou",story3:"com",story4:"endereços ativos e custo mediano por transação de apenas",story5:"O TVL está em",story6:"e as stablecoins em",story7:"enquanto",story8:"liderou as taxas de apps em 24 horas."},
  fr:{did:"Base a fait",txOn:"transactions le",vs:"vs jour précédent",aa:"Adresses actives",cost:"Coût médian par tx",title:"Base en chiffres",tx:"Transactions",tvl:"TVL",st:"Stablecoins",fees:"Frais de chaîne",leader:"Leader des frais d'apps (24h)",dex:"Volume DEX (24h)",story1:"Encore une grande journée sur Base.",story2:"a traité",story3:"avec",story4:"adresses actives et un coût médian par transaction de seulement",story5:"Le TVL est à",story6:"et les stablecoins à",story7:"tandis que",story8:"menait les frais d'apps sur 24 heures."}
 };
+/* ---------- data loading: independent sections, timeout + retry ---------- */
+async function fetchJSON(url,timeoutMs){
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs||15000);
+ try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error(url+" "+r.status);return await r.json()}
+ finally{clearTimeout(timer)}
+}
+async function fetchRetry(url,tries){
+ let err;for(let i=0;i<(tries||2);i++){try{return await fetchJSON(url)}catch(e){err=e;await new Promise(r=>setTimeout(r,600*(i+1)))}}
+ throw err;
+}
+function gtp(chain,metric){return fetchRetry(`https://api.growthepie.xyz/v1/metrics/chains/${chain}/${metric}.json`)}
+function parseSeries(j){
+ const ts=(j.details&&j.details.timeseries)||{};
+ const clean=a=>(a||[]).filter(d=>d&&isFinite(d[0])&&isFinite(d[1])).map(d=>({t:d[0],v:d[1]})).sort((x,y)=>x.t-y.t);
+ return{daily:clean(ts.daily&&ts.daily.data),hourly:clean(ts.hourly&&ts.hourly.data)};
+}
+let loadSeq=0;
+async function loadData(){
+ const seq=++loadSeq;
+ $("#status").textContent=T("loading");
+ const jobs=[];
+ const track=(key,promise,onOk)=>{
+   jobs.push(promise.then(j=>{if(seq!==loadSeq)return;onOk(j);state.loaded[key]=true;delete state.errors[key];renderAll()})
+     .catch(e=>{if(seq!==loadSeq)return;state.errors[key]=String(e&&e.message||e);renderAll()}));
+ };
+ for(const m of METRIC_KEYS)track("base:"+m,gtp("base",m),j=>{const p=parseSeries(j);state.series["base:"+m]=p.daily;state.hourly[m]=p.hourly;if(m==="txcount")seedLiveCounter()});
+ for(const c of CHAINS.filter(c=>c.key!=="base"))track(c.key,gtp(c.key,"txcount"),j=>{const p=parseSeries(j);state.series[c.key+":txcount"]=p.daily;state.hourly[c.key+":txcount"]=p.hourly});
+ track("feesApps",fetchRetry("https://api.llama.fi/overview/fees/base?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=false"),
+   j=>{state.feesApps=j;state.appsCache={}});
+ track("dex",fetchRetry("https://api.llama.fi/overview/dexs/base?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true"),
+   j=>{state.dex=j});
+ await Promise.allSettled(jobs);
+ if(seq!==loadSeq)return;
+ const failed=Object.keys(state.errors).length,ok=Object.keys(state.loaded).length;
+ const time=new Date().toLocaleTimeString(LOCALE[lang]||[],{hour:"numeric",minute:"2-digit"});
+ $("#status").textContent=!ok?T("failed"):failed?T("partial"):`${T("loaded")} · ${time}`;
+ renderAll();
+}
+function latest(metric,chain){const s=state.series[(chain||"base")+":"+metric]||[];return s[s.length-1]||null}
+function prevOf(metric,chain){const s=state.series[(chain||"base")+":"+metric]||[];return s[s.length-2]||null}
+function renderAll(){renderHero();renderCards();drawMain();drawComp();renderApps();renderMilestone();renderPost();renderWeekly();drawPoster()}
+/* ---------- hero + live counter (monotonic, no double count) ---------- */
+function utcDayStart(now){return Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())}
+function seedLiveCounter(){
+ const now=new Date(),start=utcDayStart(now),dayKey=start;
+ if(state.liveDay!==dayKey){state.liveDay=dayKey;state.liveValue=null}
+ const hrs=(state.hourly.txcount||[]).filter(d=>d.t>=start&&d.t<start+86400000);
+ if(!hrs.length)return;
+ const sum=hrs.reduce((a,d)=>a+d.v,0);
+ const lastHourEnd=hrs[hrs.length-1].t+3600000;
+ const recent=hrs.slice(-3);const ratePerMs=recent.length?recent.reduce((a,d)=>a+d.v,0)/(recent.length*3600000):0;
+ const gapMs=Math.max(0,Math.min(Date.now()-lastHourEnd,3*3600000));
+ const candidate=sum+ratePerMs*gapMs;
+ if(state.liveValue==null||candidate>state.liveValue)state.liveValue=candidate;
+ updateLiveCounter(lastHourEnd);
+}
+function updateLiveCounter(asOf){
+ if(state.liveValue!=null)$("#heroLive").textContent=fmtInt(state.liveValue);
+ const note=$("#heroLiveNote");
+ if(note)note.textContent=`${T("todayEstNote")} ${T("utcDay")} · ${T("asOf")} ${fmtTimeUTC(asOf||Date.now())}.`;
+}
+function renderHero(){
+ const last=latest("txcount"),prev=prevOf("txcount");
+ if(last){$("#heroFinalLabel").textContent=`${T("txWord")} · ${fmtDate(last.t)} · ${T("final")}`;
+  $("#heroFinal").textContent=fmtInt(last.v);
+  $("#heroDelta").innerHTML=deltaHTML(pct(last.v,prev&&prev.v));}
+ else if(state.errors["base:txcount"]){$("#heroFinal").textContent="—";$("#heroDelta").textContent=T("sectionError")}
+ seedLiveCounter();
+}
+function card(label,val,p,when){return `<div class="metric"><div class="label">${esc(label)}</div><div class="val">${esc(val)}</div><div>${deltaHTML(p)}</div><div class="when">${esc(when||"")}</div></div>`}
+function renderCards(){
+ const out=[];
+ const add=(metric,label)=>{const l=latest(metric),p=prevOf(metric);
+   if(l)out.push(card(label,metricFmt(metric,l.v),pct(l.v,p&&p.v),`${fmtDate(l.t)} · ${T("final")}`));
+   else if(state.errors["base:"+metric])out.push(card(label,"—",null,T("sectionError")))};
+ add("txcount",T("dailyTx"));add("daa",metricLabel("daa"));add("tvl",metricLabel("tvl"));
+ add("stables_mcap",metricLabel("stables_mcap"));add("fees",metricLabel("fees"));add("app_revenue",metricLabel("app_revenue"));
+ if(state.dex&&isFinite(state.dex.total24h))out.push(card(`${T("dexVol")} (24h)`,fmtUSD(state.dex.total24h),state.dex.change_1d,`DefiLlama · ${T("last24h")}`));
+ else if(state.errors.dex)out.push(card(`${T("dexVol")} (24h)`,"—",null,T("sectionError")));
+ add("txcosts",metricLabel("txcosts"));add("throughput",metricLabel("throughput"));
+ $("#metricCards").innerHTML=out.join("")||`<p>${esc(T("loading"))}</p>`;
+}
+/* ---------- charts ---------- */
+function rangeData(daily,hourly,range){
+ if(range==="today"){
+   const start=utcDayStart(new Date());
+   return{pts:(hourly||[]).filter(d=>d.t>=start&&d.t<start+86400000),hourly:true};
+ }
+ const days=parseInt(range,10);
+ return{pts:(daily||[]).slice(-days),hourly:false};
+}
+function setupCanvas(cv){
+ const r=cv.parentElement.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);
+ cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
+ const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);return{ctx,w:r.width,h:r.height};
+}
+function axisFmt(v){if(!isFinite(v))return"—";const a=Math.abs(v);
+ if(a>=1e9)return(v/1e9).toFixed(1)+"B";if(a>=1e6)return(v/1e6).toFixed(1)+"M";
+ if(a>=1e3)return(v/1e3).toFixed(0)+"K";if(a>0&&a<1)return v.toFixed(4);
+ return Math.round(v).toLocaleString(LOCALE[lang]||"en-US")}
+function clearChartHandlers(cv,tip){
+ cv.onpointermove=cv.onpointerleave=cv.onpointerdown=cv.onpointerup=cv.onpointercancel=null;
+ cv.onwheel=cv.ontouchmove=cv.ontouchend=cv.onclick=null;
+ if(tip)tip.style.display="none";
+}
+function draw2D(cv,tip,seriesList,fmt,zeroBase){
+ clearChartHandlers(cv,tip);
+ const{ctx,w,h}=setupCanvas(cv);const dark=theme==="dark";
+ ctx.clearRect(0,0,w,h);ctx.fillStyle=dark?"#000":"#fff";ctx.fillRect(0,0,w,h);
+ const all=seriesList.flatMap(s=>s.pts);
+ ctx.font="12px Inter, system-ui, sans-serif";
+ if(!all.length){ctx.fillStyle=dark?"#fff":"#000";ctx.fillText(T("noRangeData"),24,44);return}
+ let min=Math.min(...all.map(d=>d.v)),max=Math.max(...all.map(d=>d.v));
+ if(zeroBase)min=Math.min(0,min);
+ else{const pad=(max-min)*0.08||Math.abs(max)*0.05||1;min-=pad;max+=pad}
+ if(min===max){min*=0.9;max*=1.1}
+ const padL=70,padR=20,padT=26,padB=44;
+ const t0=Math.min(...all.map(d=>d.t)),t1=Math.max(...all.map(d=>d.t));
+ const X=t=>padL+(t-t0)/((t1-t0)||1)*(w-padL-padR);
+ const Y=v=>padT+(max-v)/(max-min)*(h-padT-padB);
+ ctx.strokeStyle=dark?"#fff":"#000";ctx.globalAlpha=.25;ctx.fillStyle=dark?"#fff":"#000";
+ for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,y=Y(v);
+  ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(w-padR,y);ctx.stroke();
+  ctx.globalAlpha=1;ctx.fillText(axisFmt(v),8,y+4);ctx.globalAlpha=.25}
+ ctx.globalAlpha=1;
+ const ticks=5;
+ for(let i=0;i<ticks;i++){const t=t0+(t1-t0)*i/(ticks-1);const label=fmtDate(t);
+  const x=X(t);ctx.fillText(label,Math.max(padL,Math.min(x-ctx.measureText(label).width/2,w-padR-ctx.measureText(label).width)),h-14)}
+ for(const s of seriesList){if(!s.pts.length)continue;
+  if(seriesList.length===1){ctx.beginPath();
+   s.pts.forEach((d,i)=>i?ctx.lineTo(X(d.t),Y(d.v)):ctx.moveTo(X(d.t),Y(d.v)));
+   ctx.lineTo(X(s.pts[s.pts.length-1].t),Y(Math.max(min,0)));ctx.lineTo(X(s.pts[0].t),Y(Math.max(min,0)));ctx.closePath();
+   ctx.fillStyle="rgba(0,82,255,.16)";ctx.fill()}
+  ctx.beginPath();s.pts.forEach((d,i)=>i?ctx.lineTo(X(d.t),Y(d.v)):ctx.moveTo(X(d.t),Y(d.v)));
+  ctx.strokeStyle=s.color;ctx.lineWidth=s.color===BLUE?3:2;ctx.stroke();
+  const last=s.pts[s.pts.length-1];ctx.fillStyle=s.color;
+  ctx.beginPath();ctx.arc(X(last.t),Y(last.v),4,0,7);ctx.fill();
+ }
+ const showTip=e=>{
+  const r=cv.getBoundingClientRect();
+  const mx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+  const my=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+  let best=null;
+  for(const s of seriesList)for(const d of s.pts){
+   const dx=X(d.t)-mx,dy=Y(d.v)-my,dist=dx*dx+dy*dy;
+   if(!best||dist<best.dist)best={dist,d,s};
+  }
+  if(best){tip.style.display="block";
+   tip.style.left=Math.max(6,Math.min(mx+14,w-220))+"px";
+   tip.style.top=Math.max(6,Math.min(my-10,h-60))+"px";
+   const when=best.d.t%86400000===0?fmtDate(best.d.t):fmtDate(best.d.t)+" "+fmtTimeUTC(best.d.t);
+   tip.textContent=`${best.s.name} · ${when} · ${fmt(best.d.v)}`;}
+ };
+ cv.onpointermove=e=>{if(e.pointerType==="mouse")showTip(e)};
+ cv.onpointerdown=showTip;
+ cv.onpointerleave=()=>tip.style.display="none";
+}
+/* 3D mountains: lane 0 = front (smallest), last lane = back (Base, tallest).
+   Back lanes are drawn first and sit higher on screen, so nothing hides them. */
+function draw3D(cv,tip,seriesList,fmt,view){
+ clearChartHandlers(cv,tip);
+ const{ctx,w,h}=setupCanvas(cv);ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);
+ const all=seriesList.flatMap(s=>s.pts);
+ ctx.font="12px Inter, system-ui, sans-serif";
+ if(!all.length){ctx.fillStyle="#fff";ctx.fillText(T("noRangeData"),24,44);return}
+ const max=Math.max(...all.map(d=>d.v))||1;
+ const t0=Math.min(...all.map(d=>d.t)),t1=Math.max(...all.map(d=>d.t));
+ const lanes=seriesList.length;
+ const plotW=w*0.86*view.zoom,plotH=h*0.58*view.zoom;
+ const baseY=h*0.86,cx=w/2;
+ const laneGap=lanes>1?Math.min(46,h*0.075):0;
+ const proj=(x,y,lane)=>{
+  const lx=(x-.5)*plotW;
+  const depth=(lane-(lanes-1)/2)*laneGap;
+  const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw);
+  const rx=lx*cy-depth*2.2*sy;
+  const rz=lx*sy*0.35+depth*cy;
+  const pitchScale=0.55+view.pitch*0.55;
+  return{sx:cx+rx,sy:baseY-y*plotH*pitchScale-rz,depth:rz};
+ };
+ ctx.strokeStyle="rgba(0,82,255,.55)";ctx.lineWidth=1;
+ for(let i=0;i<=10;i++){
+  let a=proj(i/10,0,-0.7),b=proj(i/10,0,lanes-0.3);
+  ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);ctx.stroke();
+  a=proj(0,0,-0.7+i*(lanes+0.4)/10);b=proj(1,0,-0.7+i*(lanes+0.4)/10);
+  ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);ctx.stroke();
+ }
+ ctx.fillStyle="#fff";
+ for(let i=0;i<=4;i++){const v=max*i/4;const p=proj(0,i/4,lanes-1);
+  ctx.fillText(axisFmt(v),10,Math.max(16,p.sy));}
+ const order=seriesList.map((s,i)=>({s,i,depth:proj(.5,0,i).depth})).sort((a,b)=>b.depth-a.depth);
+ const labels=[];
+ for(const{s,i}of order){if(!s.pts.length)continue;
+  ctx.beginPath();
+  s.pts.forEach((d,j)=>{const p=proj((d.t-t0)/((t1-t0)||1),d.v/max,i);j?ctx.lineTo(p.sx,p.sy):ctx.moveTo(p.sx,p.sy)});
+  const last=s.pts[s.pts.length-1],first=s.pts[0];
+  let p=proj((last.t-t0)/((t1-t0)||1),0,i);ctx.lineTo(p.sx,p.sy);
+  p=proj((first.t-t0)/((t1-t0)||1),0,i);ctx.lineTo(p.sx,p.sy);ctx.closePath();
+  ctx.globalAlpha=.88;ctx.fillStyle=s.color;ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.beginPath();
+  s.pts.forEach((d,j)=>{const q=proj((d.t-t0)/((t1-t0)||1),d.v/max,i);j?ctx.lineTo(q.sx,q.sy):ctx.moveTo(q.sx,q.sy)});ctx.stroke();
+  const lp=proj((last.t-t0)/((t1-t0)||1),last.v/max,i);
+  labels.push({text:`${s.name} ${fmt(last.v)}`,x:lp.sx,y:lp.sy-12,color:s.color});
+ }
+ labels.sort((a,b)=>a.y-b.y);
+ ctx.font="bold 13px Inter, system-ui, sans-serif";
+ let lastY=-100;
+ for(const lb of labels){
+  lb.y=Math.max(44,lb.y,lastY+17);lastY=lb.y;
+  const tw=ctx.measureText(lb.text).width;
+  const x=Math.max(6,Math.min(lb.x-tw/2,w-tw-6));
+  ctx.fillStyle="#000";ctx.fillRect(x-4,lb.y-13,tw+8,18);
+  ctx.fillStyle="#fff";ctx.fillText(lb.text,x,lb.y);
+ }
+ ctx.font="12px Inter, system-ui, sans-serif";ctx.fillStyle="#fff";
+ ctx.fillText(fmtDate(t0),14,h-12);
+ const e=fmtDate(t1);ctx.fillText(e,w-14-ctx.measureText(e).width,h-12);
+ ctx.fillText(T("dragHint"),14,22);
+}
+function attach3DControls(cv,view,redraw){
+ let drag=null,pinch=null;
+ cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+ cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;
+  view.yaw=Math.max(-1.1,Math.min(1.1,view.yaw+(e.clientX-drag.x)*.008));
+  view.pitch=Math.max(.15,Math.min(1.25,view.pitch+(e.clientY-drag.y)*.006));
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId};redraw()};
+ cv.onpointerup=cv.onpointercancel=()=>drag=null;
+ cv.onwheel=e=>{e.preventDefault();view.zoom=Math.max(.6,Math.min(2,view.zoom*(e.deltaY<0?1.08:.93)));redraw()};
+ cv.ontouchmove=e=>{if(e.touches.length===2){e.preventDefault();
+  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  if(pinch)view.zoom=Math.max(.6,Math.min(2,view.zoom*d/pinch));pinch=d;redraw()}};
+ cv.ontouchend=()=>pinch=null;
+}
+function rangeNote(range,pts,hourly){
+ if(range==="today"){
+  const last=pts[pts.length-1];
+  return `${T("todayNote")} ${last?fmtTimeUTC(last.t+3600000):"—"}.`;
+ }
+ return `${range.replace("d","")} ${T("lastDays")} ${pts.length?fmtDate(pts[pts.length-1].t):"—"}.`;
+}
+function drawMain(){
+ const m=state.metric;
+ const daily=state.series["base:"+m]||[],hourly=state.hourly[m]||[];
+ let{pts,hourly:isHourly}=rangeData(daily,hourly,state.mainRange);
+ let note="";
+ if(state.mainRange==="today"&&DAILY_ONLY[m]){
+  pts=daily.slice(-1);
+  note=`${metricLabel(m)} ${T("dailyOnlyNote")} (${pts[0]?fmtDate(pts[0].t):"—"})`;
+ }else note=rangeNote(state.mainRange,pts,isHourly);
+ const zeroBase=!["tvl","stables_mcap","txcosts"].includes(m);
+ if(!zeroBase&&pts.length)note+=` ${T("axisFrom")} ${axisFmt(Math.min(...pts.map(d=>d.v)))}.`;
+ if(state.errors["base:"+m]&&!pts.length)note=T("sectionError");
+ $("#mainNote").textContent=note;
+ $("#mainReset").hidden=state.mainMode!=="3d";
+ $("#mainCanvas").setAttribute("aria-label",`${metricLabel(m)} ${state.mainRange} ${state.mainMode.toUpperCase()}`);
+ const list=[{name:metricLabel(m),color:BLUE,pts}];
+ if(state.mainMode==="3d"){draw3D($("#mainCanvas"),$("#mainTip"),list,v=>metricFmt(m,v),state.view3d.main);
+  attach3DControls($("#mainCanvas"),state.view3d.main,drawMain)}
+ else draw2D($("#mainCanvas"),$("#mainTip"),list,v=>metricFmt(m,v),zeroBase);
+}
+function drawComp(){
+ const built=CHAINS.map(c=>{
+  const daily=state.series[c.key+":txcount"]||[];
+  const hourly=c.key==="base"?(state.hourly.txcount||[]):(state.hourly[c.key+":txcount"]||[]);
+  const{pts}=rangeData(daily,hourly,state.compRange);
+  return{...c,pts,last:pts.length?pts[pts.length-1].v:0};
+ });
+ const others=built.filter(c=>c.key!=="base").sort((a,b)=>a.last-b.last);
+ const base=built.find(c=>c.key==="base");
+ const ordered=[...others,base];
+ $("#compLegend").innerHTML=ordered.map(c=>`<span><i style="background:${c.color}"></i>${esc(c.name)}</span>`).join("");
+ const anyPts=ordered.flatMap(c=>c.pts);
+ $("#compNote").textContent=anyPts.length?rangeNote(state.compRange,base.pts.length?base.pts:anyPts,false):T("sectionError");
+ $("#compReset").hidden=state.compMode!=="3d";
+ $("#compCanvas").setAttribute("aria-label",`Chain comparison ${state.compRange} ${state.compMode.toUpperCase()}`);
+ if(state.compMode==="3d"){draw3D($("#compCanvas"),$("#compTip"),ordered,v=>fmtInt(v),state.view3d.comp);
+  attach3DControls($("#compCanvas"),state.view3d.comp,drawComp)}
+ else draw2D($("#compCanvas"),$("#compTip"),ordered,v=>fmtInt(v),true);
+}
+/* ---------- apps ---------- */
+function appLogo(r){
+ if(r.name==="Base")return"assets/Base_square_blue.svg";
+ return safeUrl(r.logo||"");
+}
+function logoHTML(r){
+ const src=appLogo(r);
+ if(src)return`<img src="${esc(src)}" alt="" loading="lazy" data-fallback="${esc((r.name||"?").slice(0,1).toUpperCase())}">`;
+ return`<span aria-hidden="true">${esc((r.name||"?").slice(0,1).toUpperCase())}</span>`;
+}
+function wireLogoFallbacks(root){
+ root.querySelectorAll("img[data-fallback]").forEach(img=>{
+  img.onerror=()=>{const s=document.createElement("span");s.textContent=img.dataset.fallback;s.setAttribute("aria-hidden","true");img.replaceWith(s)};
+ });
+}
+function appsForPeriod(period){
+ if(!state.feesApps||!Array.isArray(state.feesApps.protocols))return[];
+ state.appsCache=state.appsCache||{};
+ if(state.appsCache[period])return state.appsCache[period];
+ let rows,windowLabel="";
+ if(period==="15d"){
+  const bd=(state.feesApps.totalDataChartBreakdown||[]).filter(e=>Array.isArray(e)&&e[1]);
+  const now=Date.now();
+  const complete=bd.filter(e=>e[0]*1000<utcDayStart(new Date(now)));
+  const curEntries=complete.slice(-15),prevEntries=complete.slice(-30,-15);
+  const sumRange=arr=>{const m={};for(const e of arr)for(const[k,v]of Object.entries(e[1]))if(isFinite(v))m[k]=(m[k]||0)+v;return m};
+  const cur=sumRange(curEntries),prev=sumRange(prevEntries);
+  const byName={};for(const p of state.feesApps.protocols)byName[p.displayName||p.name]=p;
+  rows=Object.entries(cur).filter(([,v])=>v>0).map(([name,v])=>{const p=byName[name]||{};
+   return{name,logo:p.logo||"",fees:v,change:prev[name]>0?pct(v,prev[name]):null}});
+  if(curEntries.length)windowLabel=`${fmtDate(curEntries[0][0]*1000)} – ${fmtDate(curEntries[curEntries.length-1][0]*1000)}`;
+ }else{
+  const key={"1d":"total24h","7d":"total7d","30d":"total30d"}[period];
+  const chKey={"1d":"change_1d","7d":"change_7dover7d","30d":null}[period];
+  rows=state.feesApps.protocols.filter(p=>(p[key]||0)>0).map(p=>({
+   name:p.displayName||p.name,logo:p.logo||"",fees:p[key],change:chKey&&isFinite(p[chKey])?p[chKey]:null}));
+  windowLabel=period==="1d"?T("last24h"):`${period} · ${T("asOf")} ${fmtDate(Date.now())}`;
+ }
+ rows.sort((a,b)=>b.fees-a.fees);
+ const total=rows.reduce((a,r)=>a+r.fees,0);
+ rows.forEach((r,i)=>{r.rank=i+1;r.share=total?r.fees/total*100:0;r.windowLabel=windowLabel});
+ state.appsCache[period]=rows;
+ return rows;
+}
+function renderApps(){
+ const rows=appsForPeriod(state.mapPeriod);
+ const q=($("#appSearch").value||"").trim().toLowerCase();
+ const matches=q?rows.filter(r=>r.name.toLowerCase().includes(q)):rows;
+ $("#appsSub").textContent=T("circleNote");
+ if(state.errors.feesApps&&!rows.length)$("#appsCount").textContent=T("appsError");
+ else if(!rows.length)$("#appsCount").textContent=T("appsLoading");
+ else $("#appsCount").textContent=`${rows.length} ${T("appsCount")} · ${state.mapPeriod}${rows[0].windowLabel?" · "+rows[0].windowLabel:""}${q?` · ${matches.length} / ${rows.length}`:""}. ${T("periodExplain")}`;
+ const plane=$("#orbitPlane");plane.innerHTML="";
+ const size=plane.parentElement.clientWidth||800;
+ const scale=Math.max(.42,Math.min(1,size/920));
+ const rings=[8,16,28,44,70,110,180,400];
+ let idx=0;
+ const maxFees=rows[0]?rows[0].fees:1;
+ rings.forEach((cap,ri)=>{
+  const inRing=rows.slice(idx,idx+cap);if(!inRing.length)return;
+  const radiusPct=12.5+ri*5.15;
+  const ring=document.createElement("div");ring.className="ring";
+  ring.style.width=ring.style.height=(radiusPct*2)+"%";plane.appendChild(ring);
+  const circumference=2*Math.PI*(radiusPct/100*size);
+  const maxBySpace=circumference/Math.max(inRing.length,1)*0.94;
+  inRing.forEach((r,j)=>{
+   const ang=(j/inRing.length)*Math.PI*2-Math.PI/2+ri*.35;
+   const x=50+Math.cos(ang)*radiusPct,y=50+Math.sin(ang)*radiusPct;
+   let d=(16+52*Math.sqrt(r.fees/maxFees))*scale;
+   if(ri>=3)d=Math.min(d,34*scale+8);if(ri>=5)d=Math.min(d,26*scale+6);
+   d=Math.max(7,Math.min(d,maxBySpace,64));
+   const edge=(d/2)/size*100;
+   const cx=Math.max(edge,Math.min(100-edge,x)),cy=Math.max(edge,Math.min(100-edge,y));
+   const b=document.createElement("button");b.type="button";
+   b.className="app-dot"+(q?(r.name.toLowerCase().includes(q)?" match":" dim"):"");
+   b.style.cssText=`left:${cx}%;top:${cy}%;width:${d}px;height:${d}px;z-index:${100-ri};font-size:${Math.max(10,d*.42)}px`;
+   b.title=`${r.rank}. ${r.name}`;
+   b.setAttribute("aria-label",`${r.rank}. ${r.name}, ${fmtUSD(r.fees)} ${T("feesWord")}`);
+   b.innerHTML=logoHTML(r);
+   b.onclick=()=>showAppDetail(r.name,state.mapPeriod);
+   plane.appendChild(b);
+   if(r.rank<=60){
+    const s=document.createElement("span");s.className="app-rank";s.textContent=r.rank;
+    s.style.cssText=`left:${cx}%;top:calc(${cy}% - ${d/2+1}px);z-index:${101-ri};font-size:${Math.max(9,11*scale)}px`;
+    plane.appendChild(s);
+   }
+   if(r.rank<=8||(state.mapZoom>=1.6&&r.rank<=24)){
+    const s=document.createElement("span");s.className="app-name";s.textContent=r.name;
+    const below=y<50;
+    s.style.cssText=`left:${cx}%;top:calc(${cy}% ${below?"+":"-"} ${d/2+3}px);z-index:${102-ri};font-size:${Math.max(10,11*scale)}px;${below?"":"transform:translate(-50%,-100%)"}`;
+    plane.appendChild(s);
+   }
+  });
+  idx+=cap;
+ });
+ wireLogoFallbacks(plane);
+ applyMapTransform();
+ renderTop10();renderAllApps(rows);
+ if(state.selectedApp)showAppDetail(state.selectedApp,state.mapPeriod,true);
+}
+function applyMapTransform(){
+ const plane=$("#orbitPlane");
+ if(state.mapMode==="3d"){
+  plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) rotateX(${38+state.view3d.map.pitch*22}deg) rotateZ(${state.view3d.map.yaw*28}deg) scale(${1.18*state.mapZoom})`;
+ }else{
+  plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) scale(${state.mapZoom})`;
+ }
+}
+function showAppDetail(name,period,quiet){
+ const rows=appsForPeriod(period);
+ const r=rows.find(x=>x.name===name);
+ const el=$("#appDetail");
+ if(!r){el.hidden=true;state.selectedApp=null;return}
+ state.selectedApp=name;el.hidden=false;
+ el.innerHTML=`<strong>${r.rank}. ${esc(r.name)}</strong> · ${esc(period)} ${esc(T("feesWord"))} <strong>${fmtUSD(r.fees)}</strong> · ${esc(T("share"))} ${r.share.toFixed(2)}%`+
+  (r.change!=null?` · ${deltaHTML(r.change,T("vsPrevPeriod"))}`:` · ${esc(T("noChange"))}`)+
+  (r.windowLabel?` · ${esc(r.windowLabel)}`:"");
+ if(!quiet)el.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function renderAllApps(rows){
+ const q=($("#appSearch").value||"").trim().toLowerCase();
+ const list=q?rows.filter(r=>r.name.toLowerCase().includes(q)):rows;
+ const el=$("#allApps");
+ el.innerHTML=list.length?list.map(r=>`<button type="button" data-name="${esc(r.name)}"><span>${r.rank}. ${esc(r.name)}</span><span>${fmtUSD(r.fees)}</span></button>`).join("")
+  :`<p>${esc(T("noApps"))}</p>`;
+ el.querySelectorAll("button").forEach(b=>b.onclick=()=>showAppDetail(b.dataset.name,state.mapPeriod));
+ const btn=$("#showAllBtn");
+ btn.textContent=state.showAll?T("hideAll"):T("showAll")||"Show all apps";
+ btn.setAttribute("aria-expanded",state.showAll?"true":"false");
+ el.hidden=!state.showAll;
+}
+function renderTop10(){
+ const rows=appsForPeriod(state.listPeriod).slice(0,10);
+ $("#listH").textContent=`${T("top10")} · ${state.listPeriod}`;
+ const el=$("#top10");
+ if(!rows.length){el.innerHTML=`<li>${esc(state.errors.feesApps?T("appsError"):T("appsLoading"))}</li>`;return}
+ el.innerHTML=rows.map(r=>`<li><span class="rank">${r.rank}</span><span class="logo-cell">${logoHTML(r)}</span><span class="nm">${esc(r.name)}</span><span class="fee">${fmtUSD(r.fees)}</span><span class="chg">${r.change!=null?deltaHTML(r.change,""):""}</span></li>`).join("");
+ wireLogoFallbacks(el);
+}
+/* ---------- milestone / post / weekly / poster ---------- */
+function renderMilestone(){
+ const s=state.series["base:txcount"]||[];
+ if(!s.length){$("#mileText").textContent=state.errors["base:txcount"]?T("sectionError"):T("loading");return}
+ const total=s.reduce((a,d)=>a+d.v,0)+(state.liveValue||0);
+ const next=Math.ceil((total+1)/1e9)*1e9,prev=next-1e9;
+ const p=Math.max(0,Math.min(100,(total-prev)/1e9*100));
+ $("#mileFill").style.width=p.toFixed(1)+"%";
+ $("#mileText").innerHTML=`<strong>${fmtInt(total)}</strong> ${esc(T("mileText"))} · ${p.toFixed(1)}% ${esc(T("mileWay"))} ${prev/1e9}B ${esc(T("mileTo"))} ${next/1e9}B · ${fmtInt(next-total)} ${esc(T("mileGo"))} (${esc(T("mileBasis"))} ${fmtDate(s[s.length-1].t)}, ${esc(T("todayEst"))})`;
+}
+function postNumbers(){
+ const tx=latest("txcount"),daa=latest("daa"),tvl=latest("tvl"),st=latest("stables_mcap"),fees=latest("fees"),cost=latest("txcosts");
+ const rows=appsForPeriod("1d");
+ return{date:tx?fmtDate(tx.t):"",tx:tx&&tx.v,txPct:pct(tx&&tx.v,prevOf("txcount")&&prevOf("txcount").v),
+  daa:daa&&daa.v,daaDate:daa?fmtDate(daa.t):"",tvl:tvl&&tvl.v,tvlDate:tvl?fmtDate(tvl.t):"",
+  st:st&&st.v,stDate:st?fmtDate(st.t):"",fees:fees&&fees.v,feesDate:fees?fmtDate(fees.t):"",
+  cost:cost&&cost.v,costDate:cost?fmtDate(cost.t):"",
+  dex:state.dex&&isFinite(state.dex.total24h)?state.dex.total24h:null,
+  topApp:rows[0]?rows[0].name:null,topAppFees:rows[0]?rows[0].fees:null};
+}
 function renderPost(){
- const n=postNumbers();if(!n.tx){$("#postText").value="";return}
+ const n=postNumbers();
+ if(!n.tx||!isFinite(n.tx)){$("#postText").value="";return}
  const t=POST_I18N[lang]||POST_I18N.en;
  const p=n.txPct!=null?` (${n.txPct>=0?"+":""}${n.txPct.toFixed(1)}% ${t.vs})`:"";
+ const costStr=n.cost!=null?fmtCost(n.cost):"—";
  let txt="";
- if(state.postStyle==="short")txt=`${t.did} ${fmtInt(n.tx)} ${t.txOn} ${n.date}${p}.\n\n${t.aa}: ${fmtInt(n.daa)}. ${t.cost}: $${Number(n.cost).toFixed(4)}.\n\nbasedashboard.me`;
- else if(state.postStyle==="data")txt=`${t.title} · ${n.date}\n\n${t.tx}: ${fmtInt(n.tx)}${p}\n${t.aa}: ${fmtInt(n.daa)}\n${t.tvl}: ${fmtUSD(n.tvl)}\n${t.st}: ${fmtUSD(n.st)}\n${t.fees}: ${fmtUSD(n.fees)}\n${t.leader}: ${n.topApp} (${fmtUSD(n.topAppFees)})\n${t.dex}: ${fmtUSD(n.dex)}\n${t.cost}: $${Number(n.cost).toFixed(4)}\n\nbasedashboard.me`;
- else txt=`${t.story1}\n\n${n.date} · Base ${t.story2} ${fmtInt(n.tx)} transactions${p}, ${t.story3} ${fmtInt(n.daa)} ${t.story4} $${Number(n.cost).toFixed(4)}.\n\n${t.story5} ${fmtUSD(n.tvl)} ${t.story6} ${fmtUSD(n.st)}, ${t.story7} ${n.topApp} ${t.story8}\n\nbasedashboard.me`;
+ if(state.postStyle==="short"){
+  txt=`${t.did} ${fmtInt(n.tx)} ${t.txOn} ${n.date}${p}.`;
+  if(n.daa!=null)txt+=`\n\n${t.aa} (${n.daaDate}): ${fmtInt(n.daa)}.`;
+  if(n.cost!=null)txt+=` ${t.cost} (${n.costDate}): ${costStr}.`;
+ }else if(state.postStyle==="data"){
+  const lines=[`${t.title} · ${n.date}`,"",`${t.tx}: ${fmtInt(n.tx)}${p}`];
+  if(n.daa!=null)lines.push(`${t.aa} (${n.daaDate}): ${fmtInt(n.daa)}`);
+  if(n.tvl!=null)lines.push(`${t.tvl} (${n.tvlDate}): ${fmtUSD(n.tvl)}`);
+  if(n.st!=null)lines.push(`${t.st} (${n.stDate}): ${fmtUSD(n.st)}`);
+  if(n.fees!=null)lines.push(`${t.fees} (${n.feesDate}): ${fmtUSD(n.fees)}`);
+  if(n.topApp)lines.push(`${t.leader}: ${n.topApp} (${fmtUSD(n.topAppFees)})`);
+  if(n.dex!=null)lines.push(`${t.dex}: ${fmtUSD(n.dex)}`);
+  if(n.cost!=null)lines.push(`${t.cost} (${n.costDate}): ${costStr}`);
+  txt=lines.join("\n");
+ }else{
+  txt=`${t.story1}\n\n${n.date} · Base ${t.story2} ${fmtInt(n.tx)} transactions${p}`;
+  if(n.daa!=null&&n.cost!=null)txt+=`, ${t.story3} ${fmtInt(n.daa)} ${t.story4} ${costStr}`;
+  txt+=".";
+  const bits=[];
+  if(n.tvl!=null)bits.push(`${t.story5} ${fmtUSD(n.tvl)} (${n.tvlDate})`);
+  if(n.st!=null)bits.push(`${t.story6} ${fmtUSD(n.st)} (${n.stDate})`);
+  if(bits.length)txt+=`\n\n${bits.join(" ")}.`;
+  if(n.topApp)txt+=` ${t.story7} ${n.topApp} ${t.story8}`;
+ }
+ txt+="\n\nbasedashboard.me";
  $("#postText").value=txt;
 }
 function weeklyData(){
  const s=state.series["base:txcount"]||[];if(s.length<14)return null;
  const last7=s.slice(-7),prev7=s.slice(-14,-7);
+ const from=last7[0].t,to=last7[6].t;
+ const inWindow=(metric,a,b)=>(state.series["base:"+metric]||[]).filter(d=>d.t>=a&&d.t<=b);
  const sum=a=>a.reduce((x,d)=>x+d.v,0);
- const daa=(state.series["base:daa"]||[]).slice(-7);
- const fees=(state.series["base:fees"]||[]).slice(-7);
- return{from:fmtDate(last7[0].t),to:fmtDate(last7[6].t),tx:sum(last7),txPct:pct(sum(last7),sum(prev7)),
-  daaAvg:daa.length?sum(daa)/daa.length:null,fees:sum(fees),tvl:latest("tvl")?.v,st:latest("stables_mcap")?.v};
+ const daa=inWindow("daa",from,to),fees=inWindow("fees",from,to);
+ const tvl=latest("tvl"),st=latest("stables_mcap");
+ return{from:fmtDate(from),to:fmtDate(to),tx:sum(last7),txPct:pct(sum(last7),sum(prev7)),
+  daaAvg:daa.length?sum(daa)/daa.length:null,fees:fees.length?sum(fees):null,
+  tvl:tvl&&tvl.v,tvlDate:tvl?fmtDate(tvl.t):"",st:st&&st.v,stDate:st?fmtDate(st.t):""};
 }
 function renderWeekly(){
- const w=weeklyData();if(!w)return;
- $("#recapCard").innerHTML=`<img src="assets/Base_square_blue.svg" alt="Base"><br><strong>Base weekly recap</strong><br>${w.from} – ${w.to}<br>`+
-  `Transactions: <strong>${fmtInt(w.tx)}</strong> ${deltaHTML(w.txPct," vs previous 7 days")}<br>`+
-  `Active addresses (daily avg): <strong>${fmtInt(w.daaAvg)}</strong><br>Chain fees: <strong>${fmtUSD(w.fees)}</strong><br>`+
-  `TVL: <strong>${fmtUSD(w.tvl)}</strong> · Stablecoins: <strong>${fmtUSD(w.st)}</strong>`;
- $("#weeklyText").value=`Base weekly recap · ${w.from} – ${w.to}\n\nTransactions: ${fmtInt(w.tx)} (${w.txPct>=0?"+":""}${w.txPct.toFixed(1)}% vs previous 7 days)\nActive addresses (daily avg): ${fmtInt(w.daaAvg)}\nChain fees: ${fmtUSD(w.fees)}\nTVL: ${fmtUSD(w.tvl)}\nStablecoins: ${fmtUSD(w.st)}\n\nbasedashboard.me`;
+ const w=weeklyData();
+ if(!w){$("#recapCard").textContent=state.errors["base:txcount"]?T("sectionError"):T("loading");$("#weeklyText").value="";return}
+ const mark=theme==="dark"?"assets/Base_basemark_white.svg":"assets/Base_basemark_blue.svg";
+ const pctStr=w.txPct!=null?` (${w.txPct>=0?"+":""}${w.txPct.toFixed(1)}% ${T("vsPrev7")})`:"";
+ $("#recapCard").innerHTML=`<img class="basemark" src="${mark}" alt="Base">`+
+  `<strong>${esc(T("weeklyTitle"))}</strong><br>${esc(w.from)} – ${esc(w.to)}<br>`+
+  `${esc(T("txWord"))}: <strong>${fmtInt(w.tx)}</strong>${w.txPct!=null?" "+deltaHTML(w.txPct,T("vsPrev7")):""}<br>`+
+  `${esc(T("daaAvg"))}: <strong>${fmtInt(w.daaAvg)}</strong><br>`+
+  `${esc(metricLabel("fees"))}: <strong>${fmtUSD(w.fees)}</strong><br>`+
+  `TVL (${esc(w.tvlDate)}): <strong>${fmtUSD(w.tvl)}</strong> · ${esc(metricLabel("stables_mcap"))} (${esc(w.stDate)}): <strong>${fmtUSD(w.st)}</strong>`;
+ $("#weeklyText").value=`${T("weeklyTitle")} · ${w.from} – ${w.to}\n\n${T("txWord")}: ${fmtInt(w.tx)}${pctStr}\n${T("daaAvg")}: ${fmtInt(w.daaAvg)}\n${metricLabel("fees")}: ${fmtUSD(w.fees)}\nTVL (${w.tvlDate}): ${fmtUSD(w.tvl)}\n${metricLabel("stables_mcap")} (${w.stDate}): ${fmtUSD(w.st)}\n\nbasedashboard.me`;
 }
-async function copyText(text,noteEl){
- try{await navigator.clipboard.writeText(text);noteEl.textContent="Copied."}
- catch(e){const ta=noteEl.id==="copyNote"?$("#postText"):$("#weeklyText");ta.focus();ta.select();
-  let ok=false;try{ok=document.execCommand("copy")}catch(_){}
-  noteEl.textContent=ok?"Copied.":"Copy did not work here — the text is selected, long-press or Ctrl+C to copy."}
+async function copyText(text,noteEl,taEl){
+ if(!text||!text.trim()){noteEl.textContent=T("noDataCopy");return}
+ try{await navigator.clipboard.writeText(text);noteEl.textContent=T("copied");return}catch(e){}
+ taEl.focus();taEl.select();taEl.setSelectionRange(0,text.length);
+ let ok=false;try{ok=document.execCommand("copy")}catch(_){}
+ noteEl.textContent=ok?T("copied"):T("copyFail");
 }
 const logoImgs={};
-function loadImg(src){return new Promise(res=>{if(logoImgs[src])return res(logoImgs[src]);const i=new Image();i.onload=()=>{logoImgs[src]=i;res(i)};i.onerror=()=>res(null);i.src=src})}
-async function drawPoster(targetW,targetH,forDownload){
+function loadImg(src){return new Promise(res=>{
+ if(logoImgs[src])return res(logoImgs[src]);
+ const i=new Image();i.onload=()=>{logoImgs[src]=i;res(i)};i.onerror=()=>res(null);i.src=src})}
+async function drawPoster(forDownload){
+ const square=state.posterSize==="sq";
+ const W=square?1080:1600,H=square?1080:900;
  const cv=forDownload?document.createElement("canvas"):$("#posterCanvas");
- const W=targetW||1600,H=targetH||900;cv.width=W;cv.height=H;
+ cv.width=W;cv.height=H;
  const ctx=cv.getContext("2d");const bg=state.posterBg;
  ctx.fillStyle=bg==="white"?"#fff":bg==="black"?"#000":BLUE;ctx.fillRect(0,0,W,H);
- const fg=bg==="white"?"#000":"#fff";ctx.fillStyle=fg;
+ const fg=bg==="white"?"#000":"#fff";ctx.fillStyle=fg;ctx.textBaseline="top";
+ const rtl=lang==="ar";
+ ctx.direction=rtl?"rtl":"ltr";
  const n=postNumbers();
  const logoSrc=bg==="blue"?"assets/Base_square_white.svg":"assets/Base_square_blue.svg";
  const logo=await loadImg(logoSrc);
- const ls=Math.round(W*.075);
- if(logo){if(bg==="black"){ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.strokeRect(W*.06-4,H*.07-4,ls+8,ls+8)}ctx.drawImage(logo,W*.06,H*.07,ls,ls)}
- ctx.textBaseline="top";
- ctx.font=`800 ${Math.round(W*.045)}px system-ui`;ctx.fillText("Base in numbers",W*.06,H*.07+ls+H*.035);
- ctx.font=`500 ${Math.round(W*.024)}px system-ui`;ctx.globalAlpha=.85;ctx.fillText(n.date+" · final day",W*.06,H*.07+ls+H*.11);ctx.globalAlpha=1;
- const lines=[["Transactions",fmtInt(n.tx)],["Active addresses",fmtInt(n.daa)],["TVL",fmtUSD(n.tvl)],["Stablecoins",fmtUSD(n.st)],["Median tx cost","$"+Number(n.cost||0).toFixed(4)]];
- let y=H*.07+ls+H*.20;const step=(H-y-H*.14)/lines.length;
- for(const[k,v]of lines){ctx.font=`600 ${Math.round(W*.023)}px system-ui`;ctx.globalAlpha=.8;ctx.fillText(k.toUpperCase(),W*.06,y);
-  ctx.globalAlpha=1;ctx.font=`800 ${Math.round(W*.04)}px system-ui`;ctx.fillText(v,W*.06,y+W*.028);y+=step}
- ctx.font=`700 ${Math.round(W*.026)}px system-ui`;ctx.fillText("basedashboard.me",W*.06,H-H*.085);
+ const pad=Math.round(W*0.07),ls=Math.round(W*0.07);
+ const logoX=rtl?W-pad-ls:pad;
+ if(logo){
+  if(bg==="black"){ctx.strokeStyle="#fff";ctx.lineWidth=4;
+   if(ctx.roundRect){ctx.beginPath();ctx.roundRect(logoX-6,pad-6,ls+12,ls+12,18);ctx.stroke()}
+   else ctx.strokeRect(logoX-6,pad-6,ls+12,ls+12)}
+  ctx.drawImage(logo,logoX,pad,ls,ls);
+ }
+ ctx.textAlign=rtl?"right":"left";
+ const tx=rtl?W-pad:pad;
+ let y=pad+ls+Math.round(H*0.045);
+ ctx.font=`800 ${Math.round(W*0.042)}px Inter, system-ui, sans-serif`;
+ ctx.fillText(T("posterTitle"),tx,y);y+=Math.round(W*0.055);
+ ctx.font=`500 ${Math.round(W*0.023)}px Inter, system-ui, sans-serif`;
+ ctx.globalAlpha=.88;ctx.fillText(`${n.date} · ${T("finalDay")}`,tx,y);ctx.globalAlpha=1;
+ y+=Math.round(H*0.075);
+ const lines=[
+  [T("txWord"),fmtInt(n.tx)],
+  [metricLabel("daa"),fmtInt(n.daa)],
+  ["TVL",fmtUSD(n.tvl)],
+  [metricLabel("stables_mcap"),fmtUSD(n.st)],
+  [metricLabel("txcosts"),n.cost!=null?fmtCost(n.cost):"—"],
+ ];
+ const footerY=H-Math.round(H*0.09);
+ const avail=footerY-y;
+ if(square){
+  const step=avail/lines.length;
+  for(const[k,v]of lines){
+   ctx.font=`600 ${Math.round(W*0.024)}px Inter, system-ui, sans-serif`;ctx.globalAlpha=.85;
+   ctx.fillText(k.toUpperCase(),tx,y);ctx.globalAlpha=1;
+   ctx.font=`800 ${Math.round(W*0.045)}px Inter, system-ui, sans-serif`;
+   ctx.fillText(v,tx,y+Math.round(W*0.032));y+=step;
+  }
+ }else{
+  const cols=[lines.slice(0,3),lines.slice(3)];
+  const colW=(W-pad*2)/2;
+  cols.forEach((col,ci)=>{
+   let cy=y;const step=avail/3;
+   const cx=rtl?W-pad-ci*colW:pad+ci*colW;
+   for(const[k,v]of col){
+    ctx.font=`600 ${Math.round(W*0.021)}px Inter, system-ui, sans-serif`;ctx.globalAlpha=.85;
+    ctx.fillText(k.toUpperCase(),cx,cy);ctx.globalAlpha=1;
+    ctx.font=`800 ${Math.round(W*0.04)}px Inter, system-ui, sans-serif`;
+    ctx.fillText(v,cx,cy+Math.round(W*0.03));cy+=step;
+   }
+  });
+ }
+ ctx.font=`700 ${Math.round(W*0.026)}px Inter, system-ui, sans-serif`;
+ ctx.fillText("basedashboard.me",tx,footerY);
  return cv;
 }
-async function downloadPoster(w,h,name){const cv=await drawPoster(w,h,true);
- const a=document.createElement("a");a.download=name;a.href=cv.toDataURL("image/png");a.click()}
+async function downloadPoster(){
+ const note=$("#posterNote");
+ try{
+  const cv=await drawPoster(true);
+  const name=state.posterSize==="sq"?"basedashboard-poster-square.png":"basedashboard-poster-16x9.png";
+  const blob=await new Promise(res=>cv.toBlob(res,"image/png"));
+  if(!blob)throw new Error("toBlob failed");
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.download=name;a.href=url;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  note.textContent=T("downloaded");
+ }catch(e){
+  try{
+   const cv=await drawPoster(true);
+   const w=window.open(cv.toDataURL("image/png"),"_blank");
+   note.textContent=w?T("downloadFail"):T("downloadFail");
+  }catch(_){note.textContent=T("downloadFail")}
+ }
+}
 /* ---------- live RPC ---------- */
-async function rpc(method,params=[]){
- const r=await fetch("https://mainnet.base.org",{method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
- if(!r.ok)throw new Error("RPC "+r.status);const j=await r.json();if(j.error)throw new Error(j.error.message);return j.result;
+async function rpc(method,params){
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),10000);
+ try{
+  const r=await fetch("https://mainnet.base.org",{method:"POST",signal:ctl.signal,
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({jsonrpc:"2.0",id:1,method,params:params||[]})});
+  if(!r.ok)throw new Error("RPC "+r.status);
+  const j=await r.json();if(j.error)throw new Error(j.error.message);return j.result;
+ }finally{clearTimeout(timer)}
 }
 async function pollLive(){
+ if(state.polling)return;
+ state.polling=true;
  try{
   const[blockHex,gasHex]=await Promise.all([rpc("eth_blockNumber"),rpc("eth_gasPrice")]);
   const block=parseInt(blockHex,16),gas=parseInt(gasHex,16)/1e9;
-  if(state.lastBlock!=null&&block>state.lastBlock&&block-state.lastBlock<=20){
-    for(let b=state.lastBlock+1;b<=block;b++){
-      try{const blk=await rpc("eth_getBlockByNumber",["0x"+b.toString(16),false]);
-        if(blk?.transactions)state.liveExtra+=blk.transactions.length;}catch(e){}
-    }
-    updateLiveCounter();
+  const today=utcDayStart(new Date());
+  if(state.liveDay!==today){state.liveDay=today;state.liveValue=null;seedLiveCounter()}
+  if(state.lastBlock!=null&&block>state.lastBlock){
+   const gap=block-state.lastBlock;
+   let added=0;
+   if(gap<=12){
+    const counts=await Promise.all(
+     Array.from({length:gap},(_,i)=>rpc("eth_getBlockTransactionCountByNumber",["0x"+(state.lastBlock+1+i).toString(16)])
+      .then(h=>parseInt(h,16)).catch(()=>null)));
+    const ok=counts.filter(c=>isFinite(c));
+    added=ok.reduce((a,c)=>a+c,0)+(gap-ok.length)*state.txPerBlock;
+    if(ok.length)state.txPerBlock=added/gap;
+   }else{
+    added=gap*state.txPerBlock;
+   }
+   if(state.liveValue==null)seedLiveCounter();
+   if(state.liveValue!=null)state.liveValue+=added;
+   updateLiveCounter();
   }
-  state.lastBlock=block;
-  $("#liveText").textContent=`Live · Block #${block.toLocaleString("en-US")} · Gas ${gas.toFixed(3)} gwei`;
- }catch(e){$("#liveText").textContent="Live block unavailable right now (Base RPC). Daily data below still works."}
+  state.lastBlock=block;state.lastBlockTime=Date.now();
+  $("#liveText").textContent=`${T("live")} · ${T("block")} #${block.toLocaleString(LOCALE[lang]||"en-US")} · ${T("gas")} ${gas.toFixed(3)} gwei`;
+ }catch(e){
+  $("#liveText").textContent=T("liveUnavailable");
+ }finally{state.polling=false}
 }
 /* ---------- controls / i18n / theme ---------- */
 function applyLang(){
  const dict=I18N[lang]||I18N.en;
- $$("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(dict[k])el.textContent=dict[k]});
- document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
- $("#langSel").value=lang;localStorage.setItem("bd-lang",lang);
+ $$("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;const v=T(k);if(v)el.textContent=v});
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ $("#langSel").value=lang;store.set("bd-lang",lang);
+ $("#themeBtn").textContent=theme==="dark"?T("light"):T("dark");
+ $("#themeBtn").setAttribute("aria-pressed",theme==="dark"?"true":"false");
+ $("#appSearch").placeholder=T("searchApps");
+ $("#appSearch").setAttribute("aria-label",T("searchApps"));
+ const sel=$("#metricSel");
+ sel.innerHTML=METRIC_KEYS.map(m=>`<option value="${m}">${esc(metricLabel(m))}</option>`).join("");
+ sel.value=state.metric;
+ $$("#postStyles button").forEach(b=>b.textContent=b.dataset.style==="short"?T("short"):b.dataset.style==="data"?T("dataHeavy"):T("story"));
+ $$("#posterBg button").forEach(b=>b.textContent=T(b.dataset.bg));
+ $$("#posterSize button").forEach(b=>b.textContent=b.dataset.size==="sq"?T("square"):"16:9");
+ $("#posterDownload").textContent=T("downloadPoster");
+ buildSegs();
 }
 function applyTheme(){
- document.documentElement.dataset.theme=theme;localStorage.setItem("bd-theme",theme);
- $("#themeBtn").textContent=theme==="dark"?"Light":"Dark";
+ document.documentElement.dataset.theme=theme;store.set("bd-theme",theme);
+ $("#themeBtn").textContent=theme==="dark"?T("light"):T("dark");
+ $("#themeBtn").setAttribute("aria-pressed",theme==="dark"?"true":"false");
 }
 function segButtons(container,items,current,onPick){
- container.innerHTML=items.map(([v,l])=>`<button type="button" data-v="${v}" class="${v===current?"active":""}">${l}</button>`).join("");
- container.querySelectorAll("button").forEach(b=>b.onclick=()=>{container.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));onPick(b.dataset.v)});
+ container.innerHTML=items.map(([v,l])=>`<button type="button" data-v="${v}" class="${v===current?"active":""}" aria-pressed="${v===current}">${esc(l)}</button>`).join("");
+ container.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  container.querySelectorAll("button").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",x===b?"true":"false")});
+  onPick(b.dataset.v)});
+}
+function modeButtons(container,current,onPick){
+ container.querySelectorAll("button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.mode===current);
+  b.setAttribute("aria-pressed",b.dataset.mode===current?"true":"false");
+  b.onclick=()=>{
+   container.querySelectorAll("button").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",x===b?"true":"false")});
+   onPick(b.dataset.mode)};
+ });
+}
+function buildSegs(){
+ const ranges=[["today",T("today")],["7d","7d"],["30d","30d"],["90d","90d"],["180d","180d"],["365d","365d"]];
+ $$(".ranges").forEach(c=>{const which=c.dataset.chart;
+  segButtons(c,ranges,which==="main"?state.mainRange:state.compRange,v=>{
+   if(which==="main"){state.mainRange=v;store.set("bd-main-range",v);drawMain()}
+   else{state.compRange=v;store.set("bd-comp-range",v);drawComp()}})});
+ $$(".mode[data-chart]").forEach(c=>{const which=c.dataset.chart;
+  modeButtons(c,which==="main"?state.mainMode:state.compMode,v=>{
+   if(which==="main"){state.mainMode=v;store.set("bd-main-mode",v);drawMain()}
+   else{state.compMode=v;store.set("bd-comp-mode",v);drawComp()}})});
+ const periods=[["1d","1d"],["7d","7d"],["15d","15d"],["30d","30d"]];
+ segButtons($("#mapPeriods"),periods,state.mapPeriod,v=>{state.mapPeriod=v;store.set("bd-map-period",v);renderApps()});
+ segButtons($("#listPeriods"),periods,state.listPeriod,v=>{state.listPeriod=v;store.set("bd-list-period",v);renderTop10()});
+ modeButtons($("#mapMode"),state.mapMode,v=>{state.mapMode=v;store.set("bd-map-mode",v);applyMapTransform()});
+ $$("#postStyles button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.style===state.postStyle);
+  b.setAttribute("aria-pressed",b.dataset.style===state.postStyle?"true":"false");
+  b.onclick=()=>{state.postStyle=b.dataset.style;store.set("bd-post-style",b.dataset.style);buildSegs();renderPost()}});
+ $$("#posterBg button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.bg===state.posterBg);
+  b.setAttribute("aria-pressed",b.dataset.bg===state.posterBg?"true":"false");
+  b.onclick=()=>{state.posterBg=b.dataset.bg;store.set("bd-poster-bg",b.dataset.bg);buildSegs();drawPoster()}});
+ $$("#posterSize button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.size===state.posterSize);
+  b.setAttribute("aria-pressed",b.dataset.size===state.posterSize?"true":"false");
+  b.onclick=()=>{state.posterSize=b.dataset.size;store.set("bd-poster-size",b.dataset.size);buildSegs();drawPoster()}});
 }
 function initControls(){
- const ranges=[["today","Today"],["7d","7d"],["30d","30d"],["90d","90d"],["180d","180d"],["365d","365d"]];
- $$(".ranges").forEach(c=>{const which=c.dataset.chart;
-   segButtons(c,ranges,which==="main"?state.mainRange:state.compRange,v=>{
-     if(which==="main"){state.mainRange=v;localStorage.setItem("bd-main-range",v);drawMain()}
-     else{state.compRange=v;localStorage.setItem("bd-comp-range",v);drawComp()}})});
- $$(".mode[data-chart]").forEach(c=>{const which=c.dataset.chart;
-   const cur=which==="main"?state.mainMode:state.compMode;
-   c.querySelectorAll("button").forEach(b=>{b.classList.toggle("active",b.dataset.mode===cur);
-     b.onclick=()=>{c.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
-       if(which==="main"){state.mainMode=b.dataset.mode;localStorage.setItem("bd-main-mode",b.dataset.mode);drawMain()}
-       else{state.compMode=b.dataset.mode;localStorage.setItem("bd-comp-mode",b.dataset.mode);drawComp()}}})});
- const periods=[["1d","1d"],["7d","7d"],["15d","15d"],["30d","30d"]];
- segButtons($("#mapPeriods"),periods,state.mapPeriod,v=>{state.mapPeriod=v;localStorage.setItem("bd-map-period",v);renderApps()});
- segButtons($("#listPeriods"),periods,state.listPeriod,v=>{state.listPeriod=v;localStorage.setItem("bd-list-period",v);renderTop10()});
- $$("#mapMode button").forEach(b=>{b.classList.toggle("active",b.dataset.mode===state.mapMode);
-   b.onclick=()=>{$$("#mapMode button").forEach(x=>x.classList.toggle("active",x===b));state.mapMode=b.dataset.mode;localStorage.setItem("bd-map-mode",b.dataset.mode);applyMapTransform()}});
- // drag to rotate orbit in 3D
+ buildSegs();
  let drag=null;const orbit=$("#orbit");
- orbit.addEventListener("pointerdown",e=>{if(state.mapMode==="3d"&&!e.target.closest(".app-dot"))drag={x:e.clientX,y:e.clientY}});
- orbit.addEventListener("pointermove",e=>{if(!drag)return;state.view3d.map.yaw+=(e.clientX-drag.x)*.01;
-   state.view3d.map.pitch=Math.max(0,Math.min(1.4,state.view3d.map.pitch+(e.clientY-drag.y)*.008));drag={x:e.clientX,y:e.clientY};applyMapTransform()});
+ orbit.addEventListener("pointerdown",e=>{
+  if(e.target.closest(".app-dot"))return;
+  if(state.mapMode==="3d"||state.mapZoom>1)drag={x:e.clientX,y:e.clientY,pan:{...state.mapPan},yaw:state.view3d.map.yaw,pitch:state.view3d.map.pitch};
+ });
+ orbit.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  if(state.mapMode==="3d"){
+   state.view3d.map.yaw=Math.max(-1,Math.min(1,drag.yaw+(e.clientX-drag.x)*.008));
+   state.view3d.map.pitch=Math.max(0,Math.min(1.3,drag.pitch+(e.clientY-drag.y)*.006));
+  }else{
+   state.mapPan={x:drag.pan.x+(e.clientX-drag.x),y:drag.pan.y+(e.clientY-drag.y)};
+  }
+  applyMapTransform();
+ });
  orbit.addEventListener("pointerup",()=>drag=null);
- $("#metricSel").onchange=e=>{state.metric=e.target.value;drawMain()};
- $("#appSearch").oninput=()=>renderAllApps(appsForPeriod(state.mapPeriod));
- $("#showAllBtn").onclick=()=>{const el=$("#allApps");el.hidden=!el.hidden};
- $$("#postStyles button").forEach(b=>b.onclick=()=>{$$("#postStyles button").forEach(x=>x.classList.toggle("active",x===b));state.postStyle=b.dataset.style;renderPost()});
- $$("#posterBg button").forEach(b=>b.onclick=()=>{$$("#posterBg button").forEach(x=>x.classList.toggle("active",x===b));state.posterBg=b.dataset.bg;drawPoster()});
- $("#copyBtn").onclick=()=>copyText($("#postText").value,$("#copyNote"));
- $("#copyWeeklyBtn").onclick=()=>copyText($("#weeklyText").value,$("#copyWeeklyNote"));
- $("#poster169").onclick=()=>downloadPoster(1600,900,"basedashboard-poster-16x9.png");
- $("#posterSq").onclick=()=>downloadPoster(1080,1080,"basedashboard-poster-square.png");
- $("#refreshBtn").onclick=()=>{state.liveExtra=0;loadData();pollLive()};
- $("#themeBtn").onclick=()=>{theme=theme==="dark"?"light":"dark";applyTheme();drawMain();drawComp();renderApps()};
- $("#langSel").onchange=e=>{lang=e.target.value;applyLang();renderPost()};
- $("#tabDash").onclick=()=>switchTab("dash");$("#tabWeekly").onclick=()=>switchTab("weekly");
+ orbit.addEventListener("pointercancel",()=>drag=null);
+ $("#zoomIn").onclick=()=>{state.mapZoom=Math.min(2.5,state.mapZoom*1.25);renderApps()};
+ $("#zoomOut").onclick=()=>{state.mapZoom=Math.max(1,state.mapZoom/1.25);if(state.mapZoom===1)state.mapPan={x:0,y:0};renderApps()};
+ $("#zoomReset").onclick=()=>{state.mapZoom=1;state.mapPan={x:0,y:0};state.view3d.map={yaw:0,pitch:.62};renderApps()};
+ $("#mainReset").onclick=()=>{state.view3d.main={yaw:-.35,pitch:.55,zoom:1};drawMain()};
+ $("#compReset").onclick=()=>{state.view3d.comp={yaw:-.35,pitch:.55,zoom:1};drawComp()};
+ $("#metricSel").onchange=e=>{state.metric=e.target.value;store.set("bd-metric",state.metric);drawMain()};
+ let searchTimer;
+ $("#appSearch").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>renderApps(),180)};
+ $("#showAllBtn").onclick=()=>{state.showAll=!state.showAll;renderAllApps(appsForPeriod(state.mapPeriod))};
+ $("#copyBtn").onclick=()=>copyText($("#postText").value,$("#copyNote"),$("#postText"));
+ $("#copyWeeklyBtn").onclick=()=>copyText($("#weeklyText").value,$("#copyWeeklyNote"),$("#weeklyText"));
+ $("#posterDownload").onclick=downloadPoster;
+ $("#refreshBtn").onclick=()=>{loadData();pollLive()};
+ $("#themeBtn").onclick=()=>{theme=theme==="dark"?"light":"dark";applyTheme();renderAll()};
+ $("#langSel").onchange=e=>{lang=e.target.value;applyLang();renderAll();pollLive()};
+ $("#tabDash").onclick=()=>switchTab("dash");
+ $("#tabWeekly").onclick=()=>switchTab("weekly");
  let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{drawMain();drawComp();renderApps()},200)});
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){pollLive();
+   if(Date.now()-(state.lastLoad||0)>30*60*1000){state.lastLoad=Date.now();loadData()}}
+ });
 }
 function switchTab(which){
+ state.tab=which;store.set("bd-tab",which);
  $("#viewDash").hidden=which!=="dash";$("#viewWeekly").hidden=which!=="weekly";
- $("#tabDash").classList.toggle("active",which==="dash");$("#tabWeekly").classList.toggle("active",which==="weekly");
- if(which==="dash"){drawMain();drawComp();renderApps()}
+ $("#tabDash").classList.toggle("active",which==="dash");
+ $("#tabWeekly").classList.toggle("active",which==="weekly");
+ $("#tabDash").setAttribute("aria-selected",which==="dash"?"true":"false");
+ $("#tabWeekly").setAttribute("aria-selected",which==="weekly"?"true":"false");
+ if(which==="dash"){drawMain();drawComp();renderApps()}else renderWeekly();
 }
-applyLang();applyTheme();initControls();
-loadData();pollLive();setInterval(pollLive,4000);
+applyLang();applyTheme();initControls();switchTab(state.tab);
+state.lastLoad=Date.now();
+loadData();pollLive();
+setInterval(pollLive,4000);
+setInterval(()=>{state.lastLoad=Date.now();loadData()},60*60*1000);
