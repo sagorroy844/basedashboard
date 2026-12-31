@@ -25,7 +25,7 @@
 <script>
 (function(){try{var t=localStorage.getItem("bd-theme");if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;var l=localStorage.getItem("bd-lang");var ok=["en","hi","bn","zh","ko","es","ja","ar","pt","fr"];if(ok.indexOf(l)>=0){document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="site-head">
@@ -114,7 +114,7 @@
 
     <section class="section">
       <h2 data-i18n="appsH">Top apps by fees</h2>
-      <p class="sub" id="appsSub">Every app with fees circles Base. Circle size = fees. Tap an app for details.</p>
+      <p class="sub" id="appsSub" data-i18n="circleNote">Every app with fees circles Base. Circle size = fees. Tap an app for details.</p>
       <div class="controls">
         <div class="seg periods" id="mapPeriods" role="group" aria-label="Map period"></div>
         <div class="seg mode" id="mapMode" role="group" aria-label="2D or 3D"><button type="button" data-mode="2d" aria-pressed="true">2D</button><button type="button" data-mode="3d" aria-pressed="false">3D</button></div>
@@ -131,7 +131,7 @@
       <div class="app-detail" id="appDetail" hidden></div>
       <div class="all-apps" id="allApps" hidden></div>
 
-      <h3 class="list-h" id="listH">Top 10 apps</h3>
+      <h3 class="list-h" id="listH" data-i18n="top10">Top 10 apps</h3>
       <div class="controls"><div class="seg periods" id="listPeriods" role="group" aria-label="List period"></div></div>
       <ol class="top10" id="top10"></ol>
       <p class="note" id="top10Note"></p>
@@ -188,12 +188,12 @@
     <ul>
       <li><a href="https://www.growthepie.com" target="_blank" rel="noopener">growthepie</a> — <span data-i18n="srcGtp">transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison (daily and hourly).</span></li>
       <li><a href="https://defillama.com" target="_blank" rel="noopener">DefiLlama</a> — <span data-i18n="srcLlama">top apps by fees, DEX volume.</span></li>
-      <li><a href="https://docs.base.org" target="_blank" rel="noopener">Base public RPC</a> — <span data-i18n="srcRpc">latest block, gas price and live transaction counting (mainnet.base.org).</span></li>
-      <li><a href="https://base.org/brand" target="_blank" rel="noopener">Official Base brand assets</a> — <span data-i18n="srcBrand">Base square logo and Basemark, used exactly as supplied.</span></li>
+      <li><a href="https://docs.base.org" target="_blank" rel="noopener"><span data-i18n="srcRpcName">Base public RPC</span></a> — <span data-i18n="srcRpc">latest block, gas price and live transaction counting (mainnet.base.org).</span></li>
+      <li><a href="https://base.org/brand" target="_blank" rel="noopener"><span data-i18n="srcBrandName">Official Base brand assets</span></a> — <span data-i18n="srcBrand">Base square logo and Basemark, used exactly as supplied.</span></li>
     </ul>
     <p class="note">basedashboard.me · <span data-i18n="footNote">Numbers are fetched live in your browser from the sources above. Dates shown are the data dates, in UTC.</span></p>
   </footer>
 </div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

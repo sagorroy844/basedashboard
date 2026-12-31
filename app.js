@@ -110,6 +110,66 @@ Object.assign(I18N.hi,{postH:"दैनिक पोस्ट कॉपी क�
 Object.assign(POST_I18N.bn,{tx:"লেনদেন",txOn:"লেনদেন,",aa:"সক্রিয় ঠিকানা",cost:"মধ্যমা লেনদেন খরচ",fees:"চেইন ফি",leader:"অ্যাপ ফিতে শীর্ষ (24h)",dex:"DEX পরিমাণ (24h)",st:"স্টেবলকয়েন"});
 Object.assign(POST_I18N.hi,{tx:"लेनदेन",txOn:"लेनदेन,",aa:"सक्रिय पते",cost:"मध्यम लेनदेन लागत",fees:"चेन फीस",leader:"ऐप फीस में आगे (24h)",dex:"DEX मात्रा (24h)",st:"स्टेबलकॉइन"});
 
+
+/* Round-4 i18n: bn/hi fully in-script (no mixed English), source names + billion localized in all 10. */
+const EXTRA4={
+ en:{srcRpcName:"Base public RPC",srcBrandName:"Official Base brand assets",billionShort:"B"},
+ bn:{srcRpcName:"Base পাবলিক RPC",srcBrandName:"অফিসিয়াল Base ব্র্যান্ড সম্পদ",billionShort:"বিলিয়ন",
+  resetView:"দৃশ্য ঠিক করো",downloaded:"পোস্টার ডাউনলোড হয়েছে।",downloadFail:"ডাউনলোড হয়নি। প্রিভিউতে লম্বা চাপ দিয়ে সংরক্ষণ করো।",
+  copied:"কপি হয়েছে।",copyFail:"কপি হয়নি। লেখাটা নির্বাচন করা আছে, লম্বা চাপ দাও বা Ctrl+C চাপো।",noDataCopy:"তথ্য এখনো আসছে, কপি করার কিছু নেই।",
+  partial:"কিছু তথ্য আসেনি। যেগুলো এসেছে সেগুলো দেখাচ্ছে। রিফ্রেশ চাপো।",failed:"তথ্য আসেনি। সংযোগ দেখে রিফ্রেশ চাপো।",
+  sectionError:"এই অংশটা আসেনি। রিফ্রেশ চাপো।",appsLoading:"অ্যাপ ফি আসছে…",appsError:"অ্যাপ ফি আসেনি। রিফ্রেশ চাপো।",
+  noApps:"কোনো অ্যাপ মিলল না।",searchNoResults:"কোনো অ্যাপ মিলল না",vsPrevPeriod:"আগের সময়ের তুলনায়",
+  todayNote:"আজ মানে UTC দিন এখন পর্যন্ত, প্রতি ঘণ্টার হিসাব। তথ্য পর্যন্ত",
+  dailyOnlyNote:"প্রতিদিন হালনাগাদ হয়, তাই আজের জায়গায় সর্বশেষ চূড়ান্ত দিন দেখাচ্ছে, বানানো ঘণ্টার তথ্য নয়।",
+  lastDays:"চূড়ান্ত দিন, সর্বশেষ",axisFrom:"y-অক্ষ শুরু",dragHint:"টেনে ঘোরাও · চিমটি বা স্ক্রল করে বড় করো",
+  noRangeData:"এই পরিসরের তথ্য এখনো নেই।",appsCount:"অ্যাপের ফি আছে",
+  periodExplain:"সময় বদলালে সংখ্যা বদলায়, কারণ লম্বা সময়ে বেশি অ্যাপ ফি পায়।",
+  circleNote:"ফি পাওয়া সব অ্যাপ Base-কে ঘিরে আছে। বৃত্তের আকার = বেছে নেওয়া সময়ের ফি। বিস্তারিত দেখতে অ্যাপে চাপ দাও।",
+  mileBasis:"উৎসের দৈনিক তথ্যের যোগফল, পর্যন্ত",liveUnavailable:"লাইভ ব্লক এখন পাওয়া যাচ্ছে না (Base RPC)। নিচের দৈনিক তথ্য ঠিক আছে।",
+  weeklyTitle:"Base সাপ্তাহিক সারাংশ",zoomIn:"বড় করো",zoomOut:"ছোট করো",home:"Base ড্যাশবোর্ড হোম",
+  compAlt:"চেইন তুলনার গ্রাফ",mainAlt:"Base মেট্রিক গ্রাফ",hourlyThrough:"ঘণ্টার তথ্য পর্যন্ত",liveBlocks:"আর লাইভ ব্লক পর্যন্ত",
+  estNote:"অনুমান: ঘণ্টার মোট আর গোনা নতুন ব্লক। সরকারি চূড়ান্ত মোটের সঙ্গে মিল নাও হতে পারে।"},
+ hi:{srcRpcName:"Base सार्वजनिक RPC",srcBrandName:"आधिकारिक Base ब्रांड संपत्ति",billionShort:"बिलियन",
+  resetView:"दृश्य ठीक करें",downloaded:"पोस्टर डाउनलोड हो गया।",downloadFail:"डाउनलोड नहीं हुआ। प्रीव्यू को लंबा दबाकर सहेजें।",
+  copied:"कॉपी हो गया।",copyFail:"कॉपी नहीं हुआ। पाठ चुना हुआ है, लंबा दबाएं या Ctrl+C दबाएं।",noDataCopy:"डेटा अभी आ रहा है, कॉपी करने को कुछ नहीं।",
+  loading:"लाइव डेटा आ रहा है…",partial:"कुछ डेटा नहीं आया। जो आया वह दिख रहा है। रिफ्रेश दबाएं।",failed:"डेटा नहीं आया। कनेक्शन देखकर रिफ्रेश दबाएं।",
+  sectionError:"यह हिस्सा नहीं आया। रिफ्रेश दबाएं।",appsLoading:"ऐप फीस आ रही है…",appsError:"ऐप फीस नहीं आई। रिफ्रेश दबाएं।",
+  noApps:"कोई ऐप नहीं मिला।",searchNoResults:"कोई ऐप नहीं मिला",vsPrevPeriod:"पिछली अवधि से",
+  todayNote:"आज यानी UTC दिन अब तक, घंटे के हिसाब से। डेटा तक",
+  dailyOnlyNote:"रोज़ अपडेट होता है, इसलिए आज में आखिरी अंतिम दिन दिख रहा है।",
+  lastDays:"अंतिम दिन, आखिरी",axisFrom:"y-अक्ष शुरू",dragHint:"खींचकर घुमाएं · चुटकी या स्क्रॉल से बड़ा करें",
+  noRangeData:"इस सीमा का डेटा अभी नहीं है।",appsCount:"ऐप्स की फीस है",
+  periodExplain:"अवधि बदलने पर संख्या बदलती है, क्योंकि लंबी अवधि में ज़्यादा ऐप फीस पाते हैं।",
+  circleNote:"फीस वाले सभी ऐप Base के चारों ओर हैं। वृत्त का आकार = चुनी अवधि की फीस। विवरण के लिए ऐप दबाएं।",
+  mileBasis:"स्रोत के दैनिक डेटा का योग, तक",liveUnavailable:"लाइव ब्लॉक अभी नहीं मिल रहा (Base RPC)। नीचे का दैनिक डेटा ठीक है।",
+  weeklyTitle:"Base साप्ताहिक सारांश",zoomIn:"बड़ा करें",zoomOut:"छोटा करें",home:"Base डैशबोर्ड होम",
+  compAlt:"चेन तुलना ग्राफ़",mainAlt:"Base मेट्रिक ग्राफ़",hourlyThrough:"घंटे का डेटा तक",liveBlocks:"और लाइव ब्लॉक तक",
+  estNote:"अनुमान: घंटे का कुल और गिने गए नए ब्लॉक। सरकारी अंतिम कुल से अलग हो सकता है।"},
+ zh:{srcRpcName:"Base 公共 RPC",srcBrandName:"官方 Base 品牌素材",billionShort:"十亿"},
+ ko:{srcRpcName:"Base 공개 RPC",srcBrandName:"공식 Base 브랜드 자산",billionShort:"10억"},
+ es:{srcRpcName:"RPC público de Base",srcBrandName:"Recursos oficiales de marca Base",billionShort:"mil millones"},
+ ja:{srcRpcName:"Base 公開 RPC",srcBrandName:"公式 Base ブランド素材",billionShort:"10億"},
+ ar:{srcRpcName:"RPC العام لـ Base",srcBrandName:"أصول علامة Base الرسمية",billionShort:"مليار"},
+ pt:{srcRpcName:"RPC público da Base",srcBrandName:"Recursos oficiais da marca Base",billionShort:"bi"},
+ fr:{srcRpcName:"RPC public Base",srcBrandName:"Ressources officielles de marque Base",billionShort:"Md"}
+};
+for(const l of LANGS)Object.assign(EXTRA[l],EXTRA4[l]||{});
+Object.assign(I18N.bn,{todayEstNote:"ঘণ্টার তথ্য আর নতুন ব্লক থেকে অনুমান। সরকারি মোট পরে আসে।",
+ chartSub:"মেট্রিক আর পরিসর বেছে নাও। 2D আর 3D নিজে বদলাতে পারো।",mileSub:"পরের বিলিয়নের দিকে মোট Base লেনদেন।",
+ postSub:"তোমার ভাষায় তৈরি লেখা। শুধু কপি — নিজে থেকে কিছু পোস্ট হবে না।",weeklySub:"শেষ 7 চূড়ান্ত দিন বনাম তার আগের 7 দিন।",
+ srcGtp:"লেনদেন, সক্রিয় ঠিকানা, TVL, স্টেবলকয়েন, চেইন ফি, মধ্যমা লেনদেন খরচ, প্রতি সেকেন্ডে গ্যাস, অ্যাপ ফি, চেইন তুলনা (দৈনিক ও ঘণ্টার)।",
+ footNote:"সংখ্যাগুলো তোমার ব্রাউজারে লাইভ আসে উপরের উৎস থেকে। তারিখগুলো তথ্যের তারিখ, UTC-তে।"});
+Object.assign(I18N.hi,{liveLoading:"लाइव ब्लॉक और गैस आ रहा है…",heroSub:"आखिरी अंतिम दिन, साथ में आज अब तक लाइव।",
+ todayEst:"आज अब तक · लाइव अनुमान",todayEstNote:"घंटे के डेटा और नए ब्लॉकों से अनुमान। सरकारी कुल बाद में आता है।",
+ keySub:"कार्ड पर कुछ और न लिखा हो तो आखिरी अंतिम दिन।",chartSub:"मेट्रिक और सीमा चुनें। 2D और 3D बदल सकते हैं।",
+ compH:"दैनिक लेनदेन बनाम अन्य चेन",mileSub:"अगले बिलियन की ओर कुल Base लेनदेन।",
+ postSub:"आपकी भाषा में तैयार पाठ। सिर्फ कॉपी — अपने आप कुछ पोस्ट नहीं होगा।",weeklySub:"आखिरी 7 अंतिम दिन बनाम उससे पहले के 7 दिन।",
+ srcGtp:"लेनदेन, सक्रिय पते, TVL, स्टेबलकॉइन, चेन फीस, मध्यम लेनदेन लागत, प्रति सेकंड गैस, ऐप फीस, चेन तुलना (दैनिक और घंटे का)।",
+ footNote:"आंकड़े आपके ब्राउज़र में लाइव आते हैं। तारीखें डेटा की हैं, UTC में।"});
+Object.assign(POST_I18N.bn,{story4:"সক্রিয় ঠিকানা, মধ্যমা লেনদেন খরচ মাত্র",story6:"আর স্টেবলকয়েন",story8:"শেষ 24 ঘণ্টায় অ্যাপ ফিতে শীর্ষে ছিল।"});
+Object.assign(POST_I18N.hi,{story4:"सक्रिय पते और मध्यम लेनदेन लागत सिर्फ",story6:"और स्टेबलकॉइन",story8:"पिछले 24 घंटों में ऐप फीस में आगे रहा।"});
+
 /* ---------- data loading: independent sections, timeout + retry ---------- */
 async function fetchJSON(url,timeoutMs){
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs||9000);
@@ -309,15 +369,19 @@ function draw3D(cv,tip,seriesList,fmt,view){
  const max=Math.max(...all.map(d=>d.v))||1;
  const t0=Math.min(...all.map(d=>d.t)),t1=Math.max(...all.map(d=>d.t));
  const lanes=seriesList.length;
- const plotW=w*0.80*view.zoom,plotH=h*0.50*view.zoom;
- const baseY=h*0.80,cx=w/2;
- const laneGap=lanes>1?Math.min(46,h*0.075):0;
+ const plotW=w*0.80*view.zoom,cx=w/2;
+ const laneGap=lanes>1?Math.min(30,h*0.055):0;
+ /* Fit at the default view: front-lane bottom above the x labels, back-lane
+    peak below the hint. Offset = lane depth + yaw x-term at default yaw. */
+ const depthOff=((lanes-1)/2)*laneGap*Math.cos(.35)+0.4*w*0.18*Math.sin(.35);
+ const baseY=h-44-depthOff;
+ const plotH=Math.max(80,Math.min(h*0.58,(baseY-58-depthOff)/0.8525))*view.zoom;
  const proj=(x,y,lane)=>{
   const lx=(x-.5)*plotW;
   const depth=(lane-(lanes-1)/2)*laneGap;
   const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw);
   const rx=lx*cy-depth*2.2*sy;
-  const rz=lx*sy*0.35+depth*cy;
+  const rz=lx*sy*0.18+depth*cy;
   const pitchScale=0.55+view.pitch*0.55;
   return{sx:cx+rx,sy:baseY-y*plotH*pitchScale-rz,depth:rz};
  };
@@ -328,8 +392,23 @@ function draw3D(cv,tip,seriesList,fmt,view){
   a=proj(0,0,-0.7+i*(lanes+0.4)/10);b=proj(1,0,-0.7+i*(lanes+0.4)/10);
   ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);ctx.stroke();
  }
- /* No y-axis numbers in 3D: depth offset makes axis reading misleading.
-    Each series label carries its exact latest value at its projected point. */
+ /* Y scale drawn in the BACK plane (last lane = Base in comparison, the only
+    lane in the main chart): gridlines use the same height mapping as the
+    shapes, labels sit left with backing. Front lanes are depth-offset, so
+    their exact latest values stay in their series labels at their dots. */
+ ctx.font="11px Inter, system-ui, sans-serif";
+ for(let gi=0;gi<=4;gi++){const frac=gi/4;
+  const ga=proj(0,frac,lanes-1),gb=proj(1,frac,lanes-1);
+  ctx.strokeStyle=gi===0?"rgba(255,255,255,.45)":"rgba(255,255,255,.22)";
+  ctx.setLineDash(gi===0?[]:[5,5]);
+  ctx.beginPath();ctx.moveTo(ga.sx,ga.sy);ctx.lineTo(gb.sx,gb.sy);ctx.stroke();
+  ctx.setLineDash([]);
+  const gl=axisFmt(max*frac),gw=ctx.measureText(gl).width;
+  const gx=Math.max(8,ga.sx-gw-10);
+  ctx.fillStyle="rgba(0,0,0,.85)";ctx.fillRect(gx-4,ga.sy-9,gw+8,17);
+  ctx.fillStyle="#fff";ctx.fillText(gl,gx,ga.sy+4);
+ }
+ ctx.font="12px Inter, system-ui, sans-serif";
  const order=seriesList.map((s,i)=>({s,i,depth:proj(.5,0,i).depth})).sort((a,b)=>b.depth-a.depth);
  const labels=[];
  for(const{s,i}of order){if(!s.pts.length)continue;
@@ -486,55 +565,66 @@ function renderApps(){
  else{const wl=rows[0].windowLabel&&!rows[0].windowLabel.includes(state.mapPeriod)?rows[0].windowLabel:"";
   $("#appsCount").textContent=`${rows.length} ${T("appsCount")} · ${state.mapPeriod}${wl?" · "+wl:""}${q?` · ${matches.length} / ${rows.length}`:""}. ${T("periodExplain")}`;}
  const plane=$("#orbitPlane");plane.innerHTML="";
- const size=plane.parentElement.clientWidth||800;
- const scale=Math.max(.42,Math.min(1,size/920));
+ const box=plane.parentElement;
+ const sizeW=box.clientWidth||800,sizeH=box.clientHeight||sizeW;
+ const unit=Math.min(sizeW,sizeH),cx0=sizeW/2,cy0=sizeH/2;
+ const scale=Math.max(.42,Math.min(1,unit/920));
+ const labelScale=scale*(state.mapMode==="3d"?1.25:1);
  const rings=[8,16,28,44,70,110,180,400];
- let idx=0;
+ let idx=0,maxRadiusPct=0;
  const maxFees=rows[0]?rows[0].fees:1;
  rings.forEach((cap,ri)=>{
   const inRing=rows.slice(idx,idx+cap);if(!inRing.length)return;
   const radiusPct=12.5+ri*5.15;
+  maxRadiusPct=Math.max(maxRadiusPct,radiusPct);
+  const radiusPx=radiusPct/100*unit;
   const ring=document.createElement("div");ring.className="ring";
-  ring.style.width=ring.style.height=(radiusPct*2)+"%";plane.appendChild(ring);
-  const circumference=2*Math.PI*(radiusPct/100*size);
+  ring.style.cssText=`left:${cx0}px;top:${cy0}px;width:${radiusPx*2}px;height:${radiusPx*2}px`;
+  plane.appendChild(ring);
+  const circumference=2*Math.PI*radiusPx;
   const maxBySpace=circumference/Math.max(inRing.length,1)*0.94;
   inRing.forEach((r,j)=>{
    const ang=(j/inRing.length)*Math.PI*2-Math.PI/2+ri*.35;
-   const x=50+Math.cos(ang)*radiusPct,y=50+Math.sin(ang)*radiusPct;
+   const x=cx0+Math.cos(ang)*radiusPx,y=cy0+Math.sin(ang)*radiusPx;
    let d=(16+52*Math.sqrt(r.fees/maxFees))*scale;
    if(ri>=3)d=Math.min(d,34*scale+8);if(ri>=5)d=Math.min(d,26*scale+6);
    d=Math.max(7,Math.min(d,maxBySpace,64));
-   const edge=(d/2)/size*100;
-   const cx=Math.max(edge,Math.min(100-edge,x)),cy=Math.max(edge,Math.min(100-edge,y));
+   const cx=Math.max(d/2,Math.min(sizeW-d/2,x)),cy=Math.max(d/2,Math.min(sizeH-d/2,y));
    const b=document.createElement("button");b.type="button";
    b.className="app-dot"+(q?(r.name.toLowerCase().includes(q)?" match":" dim"):"");
-   b.style.cssText=`left:${cx}%;top:${cy}%;width:${d}px;height:${d}px;z-index:${100-ri};font-size:${Math.max(10,d*.42)}px`;
+   b.style.cssText=`left:${cx}px;top:${cy}px;width:${d}px;height:${d}px;z-index:${100-ri};font-size:${Math.max(10,d*.42)}px`;
    b.title=`${r.rank}. ${r.name}`;
    b.setAttribute("aria-label",`${r.rank}. ${r.name}, ${fmtUSD(r.fees)} ${T("feesWord")}`);
    b.innerHTML=logoHTML(r);
    b.onclick=()=>showAppDetail(r.name,state.mapPeriod);
    plane.appendChild(b);
    if(r.rank<=60){
+    /* Rank badge on the dot's top-right corner, away from the name below. */
     const s=document.createElement("span");s.className="app-rank";s.textContent=r.rank;
-    s.style.cssText=`left:${cx}%;top:calc(${cy}% - ${d/2+3}px);z-index:${300-ri};font-size:${Math.max(9,11*scale)}px`;
+    s.style.cssText=`left:${cx+d*0.36}px;top:${cy-d*0.36}px;z-index:${300-ri};font-size:${Math.max(9,11*labelScale)}px`;
     plane.appendChild(s);
    }
    if(r.rank<=8||(state.mapZoom>=1.6&&r.rank<=24)){
+    /* Name always below its dot (solid backing, above badges/dots), so a
+       badge can never sit on the text in 2D or 3D. */
     const s=document.createElement("span");s.className="app-name";s.textContent=r.name;
-    const below=y<50;const lx=Math.max(9,Math.min(91,cx+(cx-50)*0.16));
-    s.dataset.lx=lx;s.dataset.ly=cy+(below?1:-1)*(d/2+4)/size*100;
-    s.style.cssText=`left:${lx}%;top:calc(${cy}% ${below?"+":"-"} ${d/2+4}px);z-index:${230-ri};font-size:${Math.max(10,11*scale)}px;${below?"":"transform:translate(-50%,-100%)"}`;
+    const lx=Math.max(70,Math.min(sizeW-70,cx+(cx-cx0)*0.10));
+    s.dataset.lx=lx;s.dataset.ly=cy+d/2+4;
+    s.style.cssText=`left:${lx}px;top:${cy+d/2+4}px;z-index:${320-ri};font-size:${Math.max(10,11*labelScale)}px`;
     plane.appendChild(s);
    }
   });
   idx+=cap;
  });
+ /* Orbit extent (diameter as a fraction of the panel's short side) so the
+    transform can fill the panel in every period, however many rings. */
+ state.orbitExtent=maxRadiusPct?maxRadiusPct*2/100:0.97;
  wireLogoFallbacks(plane);
  const nameEls=[...plane.querySelectorAll(".app-name")].sort((a,b)=>a.dataset.ly-b.dataset.ly);
  for(let i=1;i<nameEls.length;i++){
   const a=nameEls[i-1],b=nameEls[i];
-  if(Math.abs(a.dataset.lx-b.dataset.lx)<17&&Math.abs(a.dataset.ly-b.dataset.ly)<3.4){
-   b.dataset.ly=+a.dataset.ly+3.4;b.style.top=b.dataset.ly+"%";b.style.transform="translate(-50%,0)";
+  if(Math.abs(a.dataset.lx-b.dataset.lx)<150&&Math.abs(a.dataset.ly-b.dataset.ly)<22){
+   b.dataset.ly=+a.dataset.ly+22;b.style.top=b.dataset.ly+"px";
   }
  }
  applyMapTransform();
@@ -542,11 +632,20 @@ function renderApps(){
  if(state.selectedApp)showAppDetail(state.selectedApp,state.mapPeriod,true);
 }
 function applyMapTransform(){
- const plane=$("#orbitPlane");
+ const plane=$("#orbitPlane"),box=plane.parentElement;
+ const W=box.clientWidth||800,H=box.clientHeight||W,unit=Math.min(W,H);
+ const extentPx=(state.orbitExtent||0.97)*unit;
+ /* Fit the actual ring extent to the panel: 1d has fewer rings than 30d,
+    so a fixed scale left 1d low with empty top. 3D also divides by the
+    tilt foreshortening so the ellipse fills the height, capped by width. */
+ let fit;
  if(state.mapMode==="3d"){
-  plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) rotateX(${30+state.view3d.map.pitch*18}deg) rotateZ(${state.view3d.map.yaw*28}deg) scale(${1.5*state.mapZoom})`;
+  const tilt=(30+state.view3d.map.pitch*18)*Math.PI/180;
+  fit=Math.min(0.94*H/(extentPx*Math.cos(tilt)),0.97*W/extentPx,1.9);
+  plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) rotateX(${30+state.view3d.map.pitch*18}deg) rotateZ(${state.view3d.map.yaw*28}deg) scale(${fit*state.mapZoom})`;
  }else{
-  plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) scale(${state.mapZoom})`;
+  fit=Math.min(0.97*W/extentPx,0.97*H/extentPx,1.9);
+  plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) scale(${fit*state.mapZoom})`;
  }
 }
 function showAppDetail(name,period,quiet){
@@ -578,7 +677,7 @@ function renderTop10(){
  $("#listH").textContent=`${T("top10")} · ${state.listPeriod}`;
  const el=$("#top10");
  if(!rows.length){el.innerHTML=`<li>${esc(state.errors.feesApps?T("appsError"):T("appsLoading"))}</li>`;const n=$("#top10Note");if(n)n.textContent="";return}
- el.innerHTML=rows.map(r=>`<li><span class="rank">${r.rank}</span><span class="logo-cell">${logoHTML(r)}</span><span class="nm">${esc(r.name)}</span><span class="fee">${fmtUSD(r.fees)}</span><span class="share-cell">${r.share.toFixed(2)}% ${esc(T("share"))}</span><span class="chg">${r.change!=null?deltaHTML(r.change,""):"—"}</span></li>`).join("");
+ el.innerHTML=rows.map(r=>`<li data-app="${esc(r.name)}"><span class="rank">${r.rank}</span><span class="logo-cell">${logoHTML(r)}</span><span class="nm">${esc(r.name)}</span><span class="fee">${fmtUSD(r.fees)}</span><span class="share-cell">${r.share.toFixed(2)}% ${esc(T("share"))}</span><span class="chg">${r.change!=null?deltaHTML(r.change,""):"—"}</span></li>`).join("");
  wireLogoFallbacks(el);
  const note=$("#top10Note");if(note)note.textContent=rows.some(r=>r.change==null)?`— ${T("noChange")}.`:"";
 }
@@ -594,7 +693,7 @@ function renderMilestone(){
  const next=Math.ceil((total+1)/1e9)*1e9,prev=next-1e9;
  const p=Math.max(0,Math.min(100,(total-prev)/1e9*100));
  $("#mileFill").style.width=p.toFixed(1)+"%";
- $("#mileText").innerHTML=`<strong>${fmtInt(total)}</strong> ${esc(T("mileText"))} · ${p.toFixed(1)}% ${esc(T("mileWay"))} ${prev/1e9}B ${esc(T("mileTo"))} ${next/1e9}B · ${fmtInt(next-total)} ${esc(T("mileGo"))} (${esc(T("mileBasis"))} ${fmtDate(s[s.length-1].t)}, ${esc(T("todayEst"))})`;
+ $("#mileText").innerHTML=`<strong>${fmtInt(total)}</strong> ${esc(T("mileText"))} · ${p.toFixed(1)}% ${esc(T("mileWay"))} ${prev/1e9} ${esc(T("billionShort"))} ${esc(T("mileTo"))} ${next/1e9} ${esc(T("billionShort"))} · ${fmtInt(next-total)} ${esc(T("mileGo"))} (${esc(T("mileBasis"))} ${fmtDate(s[s.length-1].t)}, ${esc(T("todayEst"))})`;
 }
 function postNumbers(){
  const tx=latest("txcount"),daa=latest("daa"),tvl=latest("tvl"),st=latest("stables_mcap"),fees=latest("fees"),cost=latest("txcosts");
@@ -894,7 +993,7 @@ function buildSegs(){
  const periods=[["1d","1d"],["7d","7d"],["15d","15d"],["30d","30d"]];
  segButtons($("#mapPeriods"),periods,state.mapPeriod,v=>{state.mapPeriod=v;store.set("bd-map-period",v);state.mapPan={x:0,y:0};renderApps()});
  segButtons($("#listPeriods"),periods,state.listPeriod,v=>{state.listPeriod=v;store.set("bd-list-period",v);renderTop10()});
- modeButtons($("#mapMode"),state.mapMode,v=>{state.mapMode=v;store.set("bd-map-mode",v);state.mapPan={x:0,y:0};applyMapTransform()});
+ modeButtons($("#mapMode"),state.mapMode,v=>{state.mapMode=v;store.set("bd-map-mode",v);state.mapPan={x:0,y:0};renderApps()});
  $$("#postStyles button").forEach(b=>{
   b.classList.toggle("active",b.dataset.style===state.postStyle);
   b.setAttribute("aria-pressed",b.dataset.style===state.postStyle?"true":"false");
