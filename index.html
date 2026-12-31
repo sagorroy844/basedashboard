@@ -25,7 +25,7 @@
 <script>
 (function(){try{var t=localStorage.getItem("bd-theme");if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;var l=localStorage.getItem("bd-lang");var ok=["en","hi","bn","zh","ko","es","ja","ar","pt","fr"];if(ok.indexOf(l)>=0){document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header class="site-head">
@@ -123,7 +123,7 @@
       <p class="note" id="appsCount"></p>
       <div class="orbit" id="orbit">
         <div class="orbit-plane" id="orbitPlane"></div>
-        <img class="orbit-centre" src="assets/Base_square_blue.svg" alt="Base" width="56" height="56">
+        <img class="orbit-centre" id="orbitCentre" src="assets/Base_square_blue.svg" alt="Base" width="56" height="56">
       </div>
       <div class="app-detail" id="appDetail" hidden></div>
       <div class="all-apps" id="allApps" hidden></div>
@@ -191,6 +191,6 @@
     <p class="note">basedashboard.me · <span data-i18n="footNote">Numbers are fetched live in your browser from the sources above. Dates shown are the data dates, in UTC.</span></p>
   </footer>
 </div>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

@@ -52,7 +52,20 @@ const clampOrbitZoom=z=>clampNum(z,.7,3);
 const dampFactor=(dtMs,rate)=>1-Math.exp(-Math.max(0,dtMs)/1000*rate);
 const autoResetDue=(releasedAt,now,delay)=>releasedAt!=null&&(now-releasedAt)>=(delay==null?AUTO_RESET_MS:delay);
 const isBaseProtocol=name=>String(name==null?"":name).trim().toLowerCase()==="base";
-if(typeof window!=="undefined")window.__bdMotion={AUTO_RESET_MS,clampChartZoom,clampOrbitZoom,dampFactor,autoResetDue,isBaseProtocol,CHART_VIEW_DEFAULT,MAP_VIEW_DEFAULT};
+/* Orbit centre logo placement. The rings are laid out around the panel
+   centre and the plane transform is translate(pan) rotate/scale about
+   transform-origin 50% 50%, so the rings' geometric centre on screen is
+   exactly panel centre + pan, whatever the zoom, yaw or tilt. The logo
+   overlay must sit there (not pinned to the panel centre, which left it
+   stranded right-of-centre after a pan/wheel-zoom). Size follows the
+   inner ring's on-screen radius so it stays noticeably smaller than the
+   top app dots and clear of them at every zoom. */
+const ORBIT_INNER_RADIUS_PCT=12.5;
+const orbitCentreLogo=(W,H,panX,panY,innerRadiusPx,planeScale)=>{
+ const inner=innerRadiusPx*planeScale;
+ return{x:W/2+panX,y:H/2+panY,size:clampNum(inner*.44,20,62),innerRadius:inner};
+};
+if(typeof window!=="undefined")window.__bdMotion={AUTO_RESET_MS,clampChartZoom,clampOrbitZoom,dampFactor,autoResetDue,isBaseProtocol,orbitCentreLogo,ORBIT_INNER_RADIUS_PCT,CHART_VIEW_DEFAULT,MAP_VIEW_DEFAULT};
 const chartPaint={};
 const chartControllers=new Map();
 function chartController(key,cv,view,redraw){
@@ -670,7 +683,7 @@ function renderApps(){
  const maxFees=rows[0]?rows[0].fees:1;
  rings.forEach((cap,ri)=>{
   const inRing=rows.slice(idx,idx+cap);if(!inRing.length)return;
-  const radiusPct=12.5+ri*5.15;
+  const radiusPct=ORBIT_INNER_RADIUS_PCT+ri*5.15;
   maxRadiusPct=Math.max(maxRadiusPct,radiusPct);
   const radiusPx=radiusPct/100*unit;
   const ring=document.createElement("div");ring.className="ring";
@@ -741,6 +754,17 @@ function applyMapTransform(){
  }else{
   fit=Math.min(0.97*W/extentPx,0.97*H/extentPx,1.9);
   plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) scale(${fit*state.mapZoom})`;
+ }
+ /* Centre Base logo tracks the rings' centre (panel centre + pan) in the
+    same frame, upright and square: it is an overlay outside the tilted
+    plane, positioned by transform only. Base box is 56px in CSS, so
+    scale = wanted size / 56, applied before the -50% centring shift. */
+ const centre=$("#orbitCentre");
+ if(centre){
+  const c=orbitCentreLogo(W,H,state.mapPan.x,state.mapPan.y,
+   ORBIT_INNER_RADIUS_PCT/100*unit,fit*state.mapZoom);
+  centre.style.left="0px";centre.style.top="0px";
+  centre.style.transform=`translate3d(${c.x}px,${c.y}px,0) scale(${c.size/56}) translate(-50%,-50%)`;
  }
 }
 
