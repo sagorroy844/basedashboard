@@ -16,7 +16,7 @@ const store={
 };
 function pick(k,allowed,def){const v=store.get(k);return allowed.includes(v)?v:def}
 const LANGS=["en","hi","bn","zh","ko","es","ja","ar","pt","fr"];
-const LOCALE={en:"en-US",hi:"hi-IN",bn:"bn-BD",zh:"zh-CN",ko:"ko-KR",es:"es-ES",ja:"ja-JP",ar:"ar-EG",pt:"pt-BR",fr:"fr-FR"};
+const LOCALE={en:"en-US",hi:"hi-IN-u-nu-latn",bn:"bn-BD-u-nu-latn",zh:"zh-CN",ko:"ko-KR",es:"es-ES",ja:"ja-JP",ar:"ar-EG-u-nu-latn",pt:"pt-BR",fr:"fr-FR"};
 let lang=pick("bd-lang",LANGS,document.documentElement.lang||"en");
 let theme=pick("bd-theme",["light","dark"],document.documentElement.dataset.theme||"light");
 const state={
@@ -39,7 +39,7 @@ const state={
 };
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function safeUrl(u){try{const x=new URL(u);return x.protocol==="https:"||x.protocol==="http:"?x.href:""}catch(e){return""}}
-function fmtInt(v){return v==null||!isFinite(v)?"—":Math.round(v).toLocaleString(LOCALE[lang]||"en-US")}
+function fmtInt(v){return v==null||!isFinite(v)?"—":Math.round(v).toLocaleString("en-US")}
 function fmtUSD(v){if(v==null||!isFinite(v))return"—";const sign=v<0?"-":"",a=Math.abs(v);
  if(a>=1e9)return sign+"$"+(a/1e9).toFixed(2)+"B";if(a>=1e6)return sign+"$"+(a/1e6).toFixed(2)+"M";
  if(a>=1e3)return sign+"$"+(a/1e3).toFixed(1)+"K";return sign+"$"+a.toFixed(2)}
@@ -55,21 +55,21 @@ function metricFmt(m,v){if(m==="txcosts")return fmtCost(v);if(m==="throughput")r
  if(["tvl","stables_mcap","fees","app_revenue"].includes(m))return fmtUSD(v);return fmtInt(v)}
 function metricLabel(m){return T("m_"+m)}
 const EXTRA={
-en:{dark:"Dark",light:"Light",today:"Today",resetView:"Reset view",hideAll:"Hide all apps",searchApps:"Search apps",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"White",black:"Black",blue:"Blue",square:"Square",downloadPoster:"Download poster",downloaded:"Poster downloaded.",downloadFail:"Download did not work here. Long-press the preview to save it.",copied:"Copied.",copyFail:"Copy did not work here. The text is selected, long-press or press Ctrl+C.",noDataCopy:"Data is still loading, so there is nothing to copy yet.",loading:"Loading live data…",loaded:"Live data loaded",partial:"Some data could not load. Sections that loaded are shown. Tap Refresh to retry.",failed:"Data could not be loaded. Check your connection and tap Refresh.",sectionError:"This section could not load. Tap Refresh to retry.",appsLoading:"App fees loading…",appsError:"App fees could not load. Tap Refresh to retry.",noApps:"No app matches your search.",final:"final",vsPrevDay:"vs prev day",vsPrevPeriod:"vs previous period",last24h:"last 24 hours",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"Today is the UTC calendar day so far, hourly. Data as of",dailyOnlyNote:"updates daily only, so Today shows the latest final day, not invented hourly data.",lastDays:"final days, latest",axisFrom:"y-axis starts at",dragHint:"Drag to rotate · pinch or scroll to zoom",noRangeData:"No data for this range yet.",appsCount:"apps with fees",periodExplain:"Count changes by period because more apps earn fees over longer windows.",circleNote:"Every app with fees circles Base. Circle size = fees for the selected period. Tap an app for details.",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"no percent change from source for this period",mileText:"total transactions",mileWay:"of the way from",mileTo:"to",mileGo:"to go",mileBasis:"Sum of daily data in the source series to",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block unavailable right now (Base RPC). Daily data below still works.",asOf:"as of",utcDay:"UTC day",weeklyTitle:"Base weekly recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"vs previous 7 days",posterTitle:"Base in numbers",finalDay:"final day"},
-bn:{dark:"Dark",light:"Light",today:"আজ",resetView:"View reset",hideAll:"Apps লুকাও",searchApps:"Apps খোঁজো",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"সাদা",black:"কালো",blue:"নীল",square:"Square",downloadPoster:"Poster download",downloaded:"Poster download হয়েছে।",downloadFail:"Download হয়নি। Preview long-press করে save করো।",copied:"Copy হয়েছে।",copyFail:"Copy হয়নি। Text select করা আছে, long-press বা Ctrl+C করো।",noDataCopy:"Data এখনো আসছে, copy করার কিছু নেই।",loading:"Live data আসছে…",loaded:"Live data এসেছে",partial:"কিছু data আসেনি। যেগুলো এসেছে সেগুলো দেখাচ্ছে। Refresh চাপো।",failed:"Data আসেনি। Connection দেখে Refresh চাপো।",sectionError:"এই section আসেনি। Refresh চাপো।",appsLoading:"App fees আসছে…",appsError:"App fees আসেনি। Refresh চাপো।",noApps:"কোনো app মিলল না।",final:"final",vsPrevDay:"আগের দিনের তুলনায়",vsPrevPeriod:"আগের period-এর তুলনায়",last24h:"শেষ 24 ঘণ্টা",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"আজ মানে UTC calendar day এখন পর্যন্ত, hourly। Data as of",dailyOnlyNote:"daily update হয়, তাই Today-তে সর্বশেষ final দিন দেখাচ্ছে, বানানো hourly data না।",lastDays:"final দিন, সর্বশেষ",axisFrom:"y-axis শুরু",dragHint:"Drag করে ঘোরাও · pinch বা scroll করে zoom",noRangeData:"এই range-এর data এখনো নেই।",appsCount:"apps-এর fees আছে",periodExplain:"Period বদলালে count বদলায়, কারণ লম্বা সময়ে বেশি app fees পায়।",circleNote:"Fees পাওয়া সব app Base-কে ঘিরে আছে। Circle size = বেছে নেওয়া period-এর fees। App-এ tap করো।",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"এই period-এর percent change source দেয় না",mileText:"মোট transactions",mileWay:"পথের",mileTo:"থেকে",mileGo:"বাকি",mileBasis:"Source series-এর daily data-র যোগফল, পর্যন্ত",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block এখন পাওয়া যাচ্ছে না (Base RPC)। নিচের daily data ঠিক আছে।",asOf:"as of",utcDay:"UTC দিন",weeklyTitle:"Base সাপ্তাহিক recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"আগের 7 দিনের তুলনায়",posterTitle:"সংখ্যায় Base",finalDay:"final দিন"},
-hi:{dark:"Dark",light:"Light",today:"आज",resetView:"View reset",hideAll:"Apps छिपाएं",searchApps:"Apps खोजें",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"सफेद",black:"काला",blue:"नीला",square:"Square",downloadPoster:"Poster download",downloaded:"Poster download हो गया।",downloadFail:"Download नहीं हुआ। Preview long-press करके save करें।",copied:"Copy हो गया।",copyFail:"Copy नहीं हुआ। Text select है, long-press या Ctrl+C करें।",noDataCopy:"Data अभी आ रहा है, copy करने को कुछ नहीं।",loading:"Live data आ रहा है…",loaded:"Live data आ गया",partial:"कुछ data नहीं आया। जो आया वह दिख रहा है। Refresh दबाएं।",failed:"Data नहीं आया। Connection देखकर Refresh दबाएं।",sectionError:"यह section नहीं आया। Refresh दबाएं।",appsLoading:"App fees आ रही है…",appsError:"App fees नहीं आई। Refresh दबाएं।",noApps:"कोई app नहीं मिला।",final:"final",vsPrevDay:"पिछले दिन से",vsPrevPeriod:"पिछले period से",last24h:"पिछले 24 घंटे",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"आज यानी UTC calendar day अब तक, hourly। Data as of",dailyOnlyNote:"daily update होता है, इसलिए Today में आखिरी final दिन दिख रहा है।",lastDays:"final दिन, आखिरी",axisFrom:"y-axis शुरू",dragHint:"Drag करके घुमाएं · pinch या scroll से zoom",noRangeData:"इस range का data अभी नहीं है।",appsCount:"apps की fees है",periodExplain:"Period बदलने पर count बदलता है, लंबे समय में ज्यादा apps fees पाते हैं।",circleNote:"Fees वाले सभी apps Base के चारों ओर हैं। Circle size = चुने period की fees। App tap करें।",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"इस period का percent change source नहीं देता",mileText:"कुल transactions",mileWay:"रास्ते का",mileTo:"से",mileGo:"बाकी",mileBasis:"Source series के daily data का योग, तक",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block अभी नहीं मिल रहा (Base RPC)। नीचे का daily data ठीक है।",asOf:"as of",utcDay:"UTC दिन",weeklyTitle:"Base साप्ताहिक recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"पिछले 7 दिनों से",posterTitle:"आंकड़ों में Base",finalDay:"final दिन"},
-zh:{dark:"深色",light:"浅色",today:"今天",resetView:"重置视图",hideAll:"隐藏全部应用",searchApps:"搜索应用",short:"简短",dataHeavy:"数据版",story:"故事版",white:"白色",black:"黑色",blue:"蓝色",square:"方形",downloadPoster:"下载海报",downloaded:"海报已下载。",downloadFail:"下载失败。长按预览保存。",copied:"已复制。",copyFail:"复制失败。文本已选中，请长按或按 Ctrl+C。",noDataCopy:"数据仍在加载，暂无可复制内容。",loading:"正在加载实时数据…",loaded:"实时数据已加载",partial:"部分数据未能加载，已显示加载成功的部分。点刷新重试。",failed:"数据未能加载。检查连接后点刷新。",sectionError:"此部分未能加载。点刷新重试。",appsLoading:"应用费用加载中…",appsError:"应用费用未能加载。点刷新重试。",noApps:"没有匹配的应用。",final:"完整日",vsPrevDay:"较前一天",vsPrevPeriod:"较上一周期",last24h:"过去 24 小时",m_txcount:"交易量",m_daa:"活跃地址",m_tvl:"TVL / 总锁定价值",m_stables_mcap:"稳定币",m_fees:"链费用",m_txcosts:"交易成本中位数",m_throughput:"每秒 gas (Mgas/s)",m_app_revenue:"应用费用",dailyTx:"每日交易量",dexVol:"DEX 交易量",todayNote:"今天指 UTC 日历日至今（每小时）。数据截至",dailyOnlyNote:"仅每日更新，所以今天显示最新完整日，不编造每小时数据。",lastDays:"个完整日，最新",axisFrom:"y 轴起始于",dragHint:"拖动旋转 · 双指或滚动缩放",noRangeData:"此范围暂无数据。",appsCount:"个应用有费用",periodExplain:"周期越长，有费用的应用越多，所以数量会变化。",circleNote:"所有有费用的应用环绕 Base。圆圈大小 = 所选周期费用。点应用看详情。",top10:"前 10 应用",share:"占比",feesWord:"费用",noChange:"此周期来源不提供百分比变化",mileText:"总交易量",mileWay:"进度",mileTo:"到",mileGo:"还差",mileBasis:"来源序列每日数据之和，截至",live:"实时",block:"区块",gas:"Gas",liveUnavailable:"实时区块暂时不可用 (Base RPC)。下方每日数据仍可用。",asOf:"截至",utcDay:"UTC 日",weeklyTitle:"Base 每周回顾",txWord:"交易量",daaAvg:"活跃地址（日均）",vsPrev7:"较之前 7 天",posterTitle:"数字看 Base",finalDay:"完整日"},
-ko:{dark:"다크",light:"라이트",today:"오늘",resetView:"보기 초기화",hideAll:"앱 숨기기",searchApps:"앱 검색",short:"짧게",dataHeavy:"데이터 중심",story:"스토리",white:"흰색",black:"검정",blue:"파란색",square:"정사각형",downloadPoster:"포스터 다운로드",downloaded:"포스터가 다운로드됐습니다.",downloadFail:"다운로드 실패. 미리보기를 길게 눌러 저장하세요.",copied:"복사됐습니다.",copyFail:"복사 실패. 텍스트가 선택됐으니 길게 누르거나 Ctrl+C 하세요.",noDataCopy:"데이터 로딩 중이라 복사할 내용이 없습니다.",loading:"실시간 데이터 로딩 중…",loaded:"실시간 데이터 로드됨",partial:"일부 데이터를 불러오지 못했습니다. 불러온 부분만 표시합니다. 새로고침하세요.",failed:"데이터를 불러오지 못했습니다. 연결 확인 후 새로고침하세요.",sectionError:"이 섹션을 불러오지 못했습니다. 새로고침하세요.",appsLoading:"앱 수수료 로딩 중…",appsError:"앱 수수료를 불러오지 못했습니다. 새로고침하세요.",noApps:"일치하는 앱이 없습니다.",final:"확정",vsPrevDay:"전일 대비",vsPrevPeriod:"이전 기간 대비",last24h:"지난 24시간",m_txcount:"거래량",m_daa:"활성 주소",m_tvl:"TVL / 총 예치 가치",m_stables_mcap:"스테이블코인",m_fees:"체인 수수료",m_txcosts:"중간 거래 비용",m_throughput:"초당 가스 (Mgas/s)",m_app_revenue:"앱 수수료",dailyTx:"일일 거래량",dexVol:"DEX 거래량",todayNote:"오늘은 UTC 달력일 지금까지, 시간별입니다. 데이터 기준",dailyOnlyNote:"매일만 업데이트되어 오늘은 최근 확정일을 표시합니다.",lastDays:"확정일, 최근",axisFrom:"y축 시작",dragHint:"드래그 회전 · 핀치/스크롤 줌",noRangeData:"이 범위의 데이터가 없습니다.",appsCount:"개 앱 수수료 있음",periodExplain:"기간이 길수록 수수료 있는 앱이 많아 개수가 바뀝니다.",circleNote:"수수료 있는 모든 앱이 Base를 둘러쌉니다. 원 크기 = 선택 기간 수수료. 앱을 눌러보세요.",top10:"상위 10개 앱",share:"비중",feesWord:"수수료",noChange:"이 기간은 출처에서 변화율을 주지 않습니다",mileText:"총 거래량",mileWay:"진행",mileTo:"에서",mileGo:"남음",mileBasis:"출처 일별 데이터 합계, 기준",live:"실시간",block:"블록",gas:"가스",liveUnavailable:"실시간 블록을 가져올 수 없습니다 (Base RPC). 아래 일별 데이터는 정상입니다.",asOf:"기준",utcDay:"UTC 일",weeklyTitle:"Base 주간 요약",txWord:"거래량",daaAvg:"활성 주소 (일평균)",vsPrev7:"이전 7일 대비",posterTitle:"숫자로 보는 Base",finalDay:"확정일"},
-es:{dark:"Oscuro",light:"Claro",today:"Hoy",resetView:"Restablecer vista",hideAll:"Ocultar apps",searchApps:"Buscar apps",short:"Corto",dataHeavy:"Con datos",story:"Historia",white:"Blanco",black:"Negro",blue:"Azul",square:"Cuadrado",downloadPoster:"Descargar póster",downloaded:"Póster descargado.",downloadFail:"La descarga falló. Mantén pulsada la vista previa para guardarla.",copied:"Copiado.",copyFail:"No se pudo copiar. El texto está seleccionado, mantén pulsado o Ctrl+C.",noDataCopy:"Los datos aún cargan, nada que copiar todavía.",loading:"Cargando datos en vivo…",loaded:"Datos en vivo cargados",partial:"Algunos datos no cargaron. Se muestra lo que sí cargó. Toca Actualizar.",failed:"No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.",sectionError:"Esta sección no cargó. Toca Actualizar.",appsLoading:"Cargando comisiones de apps…",appsError:"No cargaron las comisiones. Toca Actualizar.",noApps:"Ninguna app coincide.",final:"final",vsPrevDay:"vs día anterior",vsPrevPeriod:"vs periodo anterior",last24h:"últimas 24 horas",m_txcount:"Transacciones",m_daa:"Direcciones activas",m_tvl:"TVL / Valor total asegurado",m_stables_mcap:"Stablecoins",m_fees:"Comisiones de la cadena",m_txcosts:"Coste medio por tx",m_throughput:"Gas por segundo (Mgas/s)",m_app_revenue:"Comisiones de apps",dailyTx:"Transacciones diarias",dexVol:"Volumen DEX",todayNote:"Hoy es el día UTC hasta ahora, por horas. Datos al",dailyOnlyNote:"se actualiza a diario, Hoy muestra el último día final.",lastDays:"días finales, último",axisFrom:"el eje y empieza en",dragHint:"Arrastra para girar · pellizca o desplaza para zoom",noRangeData:"Sin datos para este rango.",appsCount:"apps con comisiones",periodExplain:"El conteo cambia por periodo porque más apps ganan comisiones en ventanas largas.",circleNote:"Todas las apps con comisiones rodean Base. Tamaño = comisiones del periodo. Toca una app.",top10:"Top 10 apps",share:"cuota",feesWord:"comisiones",noChange:"la fuente no da cambio porcentual en este periodo",mileText:"transacciones totales",mileWay:"del camino de",mileTo:"a",mileGo:"restantes",mileBasis:"Suma de datos diarios de la serie hasta",live:"En vivo",block:"Bloque",gas:"Gas",liveUnavailable:"Bloque en vivo no disponible (Base RPC). Los datos diarios siguen bien.",asOf:"al",utcDay:"día UTC",weeklyTitle:"Resumen semanal Base",txWord:"Transacciones",daaAvg:"Direcciones activas (media diaria)",vsPrev7:"vs 7 días anteriores",posterTitle:"Base en números",finalDay:"día final"},
-ja:{dark:"ダーク",light:"ライト",today:"今日",resetView:"表示をリセット",hideAll:"アプリを隠す",searchApps:"アプリ検索",short:"短め",dataHeavy:"データ多め",story:"ストーリー",white:"白",black:"黒",blue:"青",square:"正方形",downloadPoster:"ポスターをダウンロード",downloaded:"ポスターをダウンロードしました。",downloadFail:"ダウンロード失敗。プレビューを長押しして保存してください。",copied:"コピーしました。",copyFail:"コピー失敗。テキスト選択中です。長押しまたは Ctrl+C。",noDataCopy:"データ読み込み中で、まだコピーできません。",loading:"ライブデータ読み込み中…",loaded:"ライブデータ読み込み完了",partial:"一部のデータが読み込めませんでした。読み込めた分を表示します。更新してください。",failed:"データを読み込めませんでした。接続を確認して更新してください。",sectionError:"このセクションを読み込めませんでした。更新してください。",appsLoading:"アプリ手数料読み込み中…",appsError:"アプリ手数料を読み込めませんでした。更新してください。",noApps:"一致するアプリがありません。",final:"確定",vsPrevDay:"前日比",vsPrevPeriod:"前期間比",last24h:"過去24時間",m_txcount:"取引数",m_daa:"アクティブアドレス",m_tvl:"TVL / 総預かり価値",m_stables_mcap:"ステーブルコイン",m_fees:"チェーン手数料",m_txcosts:"取引コスト中央値",m_throughput:"毎秒ガス (Mgas/s)",m_app_revenue:"アプリ手数料",dailyTx:"1日の取引数",dexVol:"DEX 出来高",todayNote:"今日は UTC の暦日ここまで、時間別。データ時点",dailyOnlyNote:"毎日更新のため、今日は最新の確定日を表示します。",lastDays:"確定日、最新",axisFrom:"y軸の開始",dragHint:"ドラッグで回転 · ピンチ/スクロールでズーム",noRangeData:"この期間のデータがありません。",appsCount:"アプリに手数料あり",periodExplain:"期間が長いほど手数料のあるアプリが増えるため数が変わります。",circleNote:"手数料のある全アプリが Base を囲みます。円の大きさ = 選択期間の手数料。アプリをタップ。",top10:"上位10アプリ",share:"シェア",feesWord:"手数料",noChange:"この期間は出典が変化率を出しません",mileText:"総取引数",mileWay:"の進み具合",mileTo:"から",mileGo:"残り",mileBasis:"出典シリーズの日次データ合計、時点",live:"ライブ",block:"ブロック",gas:"ガス",liveUnavailable:"ライブブロック取得不可 (Base RPC)。下の日次データは正常です。",asOf:"時点",utcDay:"UTC 日",weeklyTitle:"Base 週間まとめ",txWord:"取引数",daaAvg:"アクティブアドレス（日平均）",vsPrev7:"前7日比",posterTitle:"数字で見る Base",finalDay:"確定日"},
-ar:{dark:"داكن",light:"فاتح",today:"اليوم",resetView:"إعادة العرض",hideAll:"إخفاء التطبيقات",searchApps:"بحث التطبيقات",short:"قصير",dataHeavy:"بيانات",story:"قصة",white:"أبيض",black:"أسود",blue:"أزرق",square:"مربع",downloadPoster:"تنزيل الملصق",downloaded:"تم تنزيل الملصق.",downloadFail:"فشل التنزيل. اضغط مطولا على المعاينة للحفظ.",copied:"تم النسخ.",copyFail:"فشل النسخ. النص محدد، اضغط مطولا أو Ctrl+C.",noDataCopy:"البيانات ما زالت تحمل، لا شيء للنسخ بعد.",loading:"جار تحميل البيانات المباشرة…",loaded:"تم تحميل البيانات المباشرة",partial:"بعض البيانات لم تحمل. المعروض ما حمل. اضغط تحديث.",failed:"تعذر تحميل البيانات. تحقق من الاتصال واضغط تحديث.",sectionError:"تعذر تحميل هذا القسم. اضغط تحديث.",appsLoading:"جار تحميل رسوم التطبيقات…",appsError:"تعذر تحميل رسوم التطبيقات. اضغط تحديث.",noApps:"لا تطبيق يطابق البحث.",final:"نهائي",vsPrevDay:"مقارنة باليوم السابق",vsPrevPeriod:"مقارنة بالفترة السابقة",last24h:"آخر 24 ساعة",m_txcount:"المعاملات",m_daa:"العناوين النشطة",m_tvl:"TVL / القيمة الإجمالية",m_stables_mcap:"العملات المستقرة",m_fees:"رسوم السلسلة",m_txcosts:"وسيط تكلفة المعاملة",m_throughput:"الغاز بالثانية (Mgas/s)",m_app_revenue:"رسوم التطبيقات",dailyTx:"المعاملات اليومية",dexVol:"حجم DEX",todayNote:"اليوم هو يوم UTC حتى الآن بالساعة. البيانات حتى",dailyOnlyNote:"يحدث يوميا، لذا اليوم يعرض آخر يوم نهائي.",lastDays:"أيام نهائية، الأحدث",axisFrom:"محور y يبدأ من",dragHint:"اسحب للتدوير · قرص أو مرر للتقريب",noRangeData:"لا بيانات لهذه الفترة.",appsCount:"تطبيق برسوم",periodExplain:"يتغير العدد حسب الفترة لأن تطبيقات أكثر تكسب رسوما في النوافذ الأطول.",circleNote:"كل التطبيقات برسوم حول Base. حجم الدائرة = رسوم الفترة. اضغط تطبيقا.",top10:"أفضل 10 تطبيقات",share:"حصة",feesWord:"رسوم",noChange:"المصدر لا يعطي نسبة تغير لهذه الفترة",mileText:"إجمالي المعاملات",mileWay:"من الطريق من",mileTo:"إلى",mileGo:"متبقي",mileBasis:"مجموع البيانات اليومية في السلسلة حتى",live:"مباشر",block:"الكتلة",gas:"الغاز",liveUnavailable:"الكتلة المباشرة غير متاحة (Base RPC). البيانات اليومية تعمل.",asOf:"حتى",utcDay:"يوم UTC",weeklyTitle:"ملخص Base الأسبوعي",txWord:"المعاملات",daaAvg:"العناوين النشطة (متوسط يومي)",vsPrev7:"مقارنة بآخر 7 أيام",posterTitle:"Base بالأرقام",finalDay:"يوم نهائي"},
-pt:{dark:"Escuro",light:"Claro",today:"Hoje",resetView:"Redefinir vista",hideAll:"Ocultar apps",searchApps:"Buscar apps",short:"Curto",dataHeavy:"Com dados",story:"História",white:"Branco",black:"Preto",blue:"Azul",square:"Quadrado",downloadPoster:"Baixar pôster",downloaded:"Pôster baixado.",downloadFail:"Download falhou. Pressione a prévia para salvar.",copied:"Copiado.",copyFail:"Não copiou. Texto selecionado, pressione ou Ctrl+C.",noDataCopy:"Dados ainda carregando, nada para copiar.",loading:"Carregando dados ao vivo…",loaded:"Dados ao vivo carregados",partial:"Alguns dados não carregaram. Mostrando o que carregou. Toque Atualizar.",failed:"Não foi possível carregar. Verifique a conexão e toque Atualizar.",sectionError:"Esta seção não carregou. Toque Atualizar.",appsLoading:"Carregando taxas de apps…",appsError:"Taxas de apps não carregaram. Toque Atualizar.",noApps:"Nenhum app corresponde.",final:"final",vsPrevDay:"vs dia anterior",vsPrevPeriod:"vs período anterior",last24h:"últimas 24 horas",m_txcount:"Transações",m_daa:"Endereços ativos",m_tvl:"TVL / Valor total assegurado",m_stables_mcap:"Stablecoins",m_fees:"Taxas da rede",m_txcosts:"Custo mediano por tx",m_throughput:"Gas por segundo (Mgas/s)",m_app_revenue:"Taxas de apps",dailyTx:"Transações diárias",dexVol:"Volume DEX",todayNote:"Hoje é o dia UTC até agora, por hora. Dados até",dailyOnlyNote:"atualiza diariamente, Hoje mostra o último dia final.",lastDays:"dias finais, último",axisFrom:"eixo y começa em",dragHint:"Arraste para girar · pinça ou role para zoom",noRangeData:"Sem dados neste período.",appsCount:"apps com taxas",periodExplain:"A contagem muda por período porque mais apps ganham taxas em janelas longas.",circleNote:"Todos os apps com taxas cercam a Base. Tamanho = taxas do período. Toque num app.",top10:"Top 10 apps",share:"fatia",feesWord:"taxas",noChange:"a fonte não dá variação percentual neste período",mileText:"transações totais",mileWay:"do caminho de",mileTo:"a",mileGo:"restantes",mileBasis:"Soma dos dados diários da série até",live:"Ao vivo",block:"Bloco",gas:"Gas",liveUnavailable:"Bloco ao vivo indisponível (Base RPC). Dados diários seguem ok.",asOf:"até",utcDay:"dia UTC",weeklyTitle:"Resumo semanal Base",txWord:"Transações",daaAvg:"Endereços ativos (média diária)",vsPrev7:"vs 7 dias anteriores",posterTitle:"Base em números",finalDay:"dia final"},
-fr:{dark:"Sombre",light:"Clair",today:"Aujourd'hui",resetView:"Réinitialiser la vue",hideAll:"Masquer les apps",searchApps:"Chercher des apps",short:"Court",dataHeavy:"Données",story:"Histoire",white:"Blanc",black:"Noir",blue:"Bleu",square:"Carré",downloadPoster:"Télécharger l'affiche",downloaded:"Affiche téléchargée.",downloadFail:"Téléchargement échoué. Appui long sur l'aperçu pour enregistrer.",copied:"Copié.",copyFail:"Copie échouée. Texte sélectionné, appui long ou Ctrl+C.",noDataCopy:"Données en cours de chargement, rien à copier.",loading:"Chargement des données en direct…",loaded:"Données en direct chargées",partial:"Certaines données n'ont pas chargé. Affichage de ce qui a chargé. Touchez Actualiser.",failed:"Données non chargées. Vérifiez la connexion et touchez Actualiser.",sectionError:"Cette section n'a pas chargé. Touchez Actualiser.",appsLoading:"Chargement des frais d'apps…",appsError:"Frais d'apps non chargés. Touchez Actualiser.",noApps:"Aucune app ne correspond.",final:"final",vsPrevDay:"vs jour précédent",vsPrevPeriod:"vs période précédente",last24h:"dernières 24 heures",m_txcount:"Transactions",m_daa:"Adresses actives",m_tvl:"TVL / Valeur totale sécurisée",m_stables_mcap:"Stablecoins",m_fees:"Frais de chaîne",m_txcosts:"Coût médian par tx",m_throughput:"Gas par seconde (Mgas/s)",m_app_revenue:"Frais d'apps",dailyTx:"Transactions quotidiennes",dexVol:"Volume DEX",todayNote:"Aujourd'hui est le jour UTC jusqu'ici, par heure. Données au",dailyOnlyNote:"mis à jour chaque jour, Aujourd'hui montre le dernier jour final.",lastDays:"jours finaux, dernier",axisFrom:"l'axe y commence à",dragHint:"Glisser pour tourner · pincer ou défiler pour zoomer",noRangeData:"Pas de données pour cette période.",appsCount:"apps avec frais",periodExplain:"Le nombre change selon la période car plus d'apps gagnent des frais sur de longues fenêtres.",circleNote:"Toutes les apps avec frais entourent Base. Taille = frais de la période. Touchez une app.",top10:"Top 10 apps",share:"part",feesWord:"frais",noChange:"la source ne donne pas de variation pour cette période",mileText:"transactions totales",mileWay:"du chemin de",mileTo:"à",mileGo:"restantes",mileBasis:"Somme des données quotidiennes de la série jusqu'au",live:"En direct",block:"Bloc",gas:"Gas",liveUnavailable:"Bloc en direct indisponible (Base RPC). Les données quotidiennes fonctionnent.",asOf:"au",utcDay:"jour UTC",weeklyTitle:"Résumé hebdomadaire Base",txWord:"Transactions",daaAvg:"Adresses actives (moyenne quotidienne)",vsPrev7:"vs 7 jours précédents",posterTitle:"Base en chiffres",finalDay:"jour final"}
+en:{dark:"Dark",light:"Light",today:"Today",resetView:"Reset view",hideAll:"Hide all apps",searchApps:"Search apps",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"White",black:"Black",blue:"Blue",square:"Square",downloadPoster:"Download poster",downloaded:"Poster downloaded.",downloadFail:"Download did not work here. Long-press the preview to save it.",copied:"Copied.",copyFail:"Copy did not work here. The text is selected, long-press or press Ctrl+C.",noDataCopy:"Data is still loading, so there is nothing to copy yet.",loading:"Loading live data…",loaded:"Live data loaded",partial:"Some data could not load. Sections that loaded are shown. Tap Refresh to retry.",failed:"Data could not be loaded. Check your connection and tap Refresh.",sectionError:"This section could not load. Tap Refresh to retry.",appsLoading:"App fees loading…",appsError:"App fees could not load. Tap Refresh to retry.",noApps:"No app matches your search.",final:"final",vsPrevDay:"vs prev day",vsPrevPeriod:"vs previous period",last24h:"last 24 hours",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"Today is the UTC calendar day so far, hourly. Data as of",dailyOnlyNote:"updates daily only, so Today shows the latest final day, not invented hourly data.",lastDays:"final days, latest",axisFrom:"y-axis starts at",dragHint:"Drag to rotate · pinch or scroll to zoom",noRangeData:"No data for this range yet.",appsCount:"apps with fees",periodExplain:"Count changes by period because more apps earn fees over longer windows.",circleNote:"Every app with fees circles Base. Circle size = fees for the selected period. Tap an app for details.",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"no percent change from source for this period",mileText:"total transactions",mileWay:"of the way from",mileTo:"to",mileGo:"to go",mileBasis:"Sum of daily data in the source series to",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block unavailable right now (Base RPC). Daily data below still works.",asOf:"as of",utcDay:"UTC day",weeklyTitle:"Base weekly recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"vs previous 7 days",metricWord:"Metric",rangeWord:"Range",zoomWord:"Zoom",languageWord:"Language",posterPreview:"Poster preview",viewsWord:"Views",mapPeriodWord:"Map period",listPeriodWord:"List period",postStyleWord:"Post style",posterBgWord:"Poster background",posterSizeWord:"Poster size",modeWord:"2D or 3D",searchNoResults:"No apps match",posterTitle:"Base in numbers",finalDay:"final day"},
+bn:{dark:"ডার্ক",light:"লাইট",today:"আজ",resetView:"View reset",hideAll:"Apps লুকাও",searchApps:"Apps খোঁজো",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"সাদা",black:"কালো",blue:"নীল",square:"Square",downloadPoster:"Poster download",downloaded:"Poster download হয়েছে।",downloadFail:"Download হয়নি। Preview long-press করে save করো।",copied:"Copy হয়েছে।",copyFail:"Copy হয়নি। Text select করা আছে, long-press বা Ctrl+C করো।",noDataCopy:"Data এখনো আসছে, copy করার কিছু নেই।",loading:"Live data আসছে…",loaded:"Live data এসেছে",partial:"কিছু data আসেনি। যেগুলো এসেছে সেগুলো দেখাচ্ছে। Refresh চাপো।",failed:"Data আসেনি। Connection দেখে Refresh চাপো।",sectionError:"এই section আসেনি। Refresh চাপো।",appsLoading:"App fees আসছে…",appsError:"App fees আসেনি। Refresh চাপো।",noApps:"কোনো app মিলল না।",final:"final",vsPrevDay:"আগের দিনের তুলনায়",vsPrevPeriod:"আগের period-এর তুলনায়",last24h:"শেষ 24 ঘণ্টা",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"আজ মানে UTC calendar day এখন পর্যন্ত, hourly। Data as of",dailyOnlyNote:"daily update হয়, তাই Today-তে সর্বশেষ final দিন দেখাচ্ছে, বানানো hourly data না।",lastDays:"final দিন, সর্বশেষ",axisFrom:"y-axis শুরু",dragHint:"Drag করে ঘোরাও · pinch বা scroll করে zoom",noRangeData:"এই range-এর data এখনো নেই।",appsCount:"apps-এর fees আছে",periodExplain:"Period বদলালে count বদলায়, কারণ লম্বা সময়ে বেশি app fees পায়।",circleNote:"Fees পাওয়া সব app Base-কে ঘিরে আছে। Circle size = বেছে নেওয়া period-এর fees। App-এ tap করো।",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"এই period-এর percent change source দেয় না",mileText:"মোট transactions",mileWay:"পথের",mileTo:"থেকে",mileGo:"বাকি",mileBasis:"Source series-এর daily data-র যোগফল, পর্যন্ত",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block এখন পাওয়া যাচ্ছে না (Base RPC)। নিচের daily data ঠিক আছে।",asOf:"as of",utcDay:"UTC দিন",weeklyTitle:"Base সাপ্তাহিক recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"আগের 7 দিনের তুলনায়",metricWord:"Metric",rangeWord:"Range",zoomWord:"Zoom",languageWord:"ভাষা",posterPreview:"Poster preview",viewsWord:"View",mapPeriodWord:"Map period",listPeriodWord:"List period",postStyleWord:"Post style",posterBgWord:"Poster background",posterSizeWord:"Poster size",modeWord:"2D বা 3D",searchNoResults:"কোনো app মিলল না",posterTitle:"সংখ্যায় Base",finalDay:"final দিন"},
+hi:{dark:"डार्क",light:"लाइट",today:"आज",resetView:"View reset",hideAll:"Apps छिपाएं",searchApps:"Apps खोजें",short:"Short",dataHeavy:"Data-heavy",story:"Story",white:"सफेद",black:"काला",blue:"नीला",square:"Square",downloadPoster:"Poster download",downloaded:"Poster download हो गया।",downloadFail:"Download नहीं हुआ। Preview long-press करके save करें।",copied:"Copy हो गया।",copyFail:"Copy नहीं हुआ। Text select है, long-press या Ctrl+C करें।",noDataCopy:"Data अभी आ रहा है, copy करने को कुछ नहीं।",loading:"Live data आ रहा है…",loaded:"Live data आ गया",partial:"कुछ data नहीं आया। जो आया वह दिख रहा है। Refresh दबाएं।",failed:"Data नहीं आया। Connection देखकर Refresh दबाएं।",sectionError:"यह section नहीं आया। Refresh दबाएं।",appsLoading:"App fees आ रही है…",appsError:"App fees नहीं आई। Refresh दबाएं।",noApps:"कोई app नहीं मिला।",final:"final",vsPrevDay:"पिछले दिन से",vsPrevPeriod:"पिछले period से",last24h:"पिछले 24 घंटे",m_txcount:"Transactions",m_daa:"Active addresses",m_tvl:"TVL / Total value secured",m_stables_mcap:"Stablecoins",m_fees:"Chain fees",m_txcosts:"Median tx cost",m_throughput:"Gas per second (Mgas/s)",m_app_revenue:"App fees",dailyTx:"Daily transactions",dexVol:"DEX volume",todayNote:"आज यानी UTC calendar day अब तक, hourly। Data as of",dailyOnlyNote:"daily update होता है, इसलिए Today में आखिरी final दिन दिख रहा है।",lastDays:"final दिन, आखिरी",axisFrom:"y-axis शुरू",dragHint:"Drag करके घुमाएं · pinch या scroll से zoom",noRangeData:"इस range का data अभी नहीं है।",appsCount:"apps की fees है",periodExplain:"Period बदलने पर count बदलता है, लंबे समय में ज्यादा apps fees पाते हैं।",circleNote:"Fees वाले सभी apps Base के चारों ओर हैं। Circle size = चुने period की fees। App tap करें।",top10:"Top 10 apps",share:"share",feesWord:"fees",noChange:"इस period का percent change source नहीं देता",mileText:"कुल transactions",mileWay:"रास्ते का",mileTo:"से",mileGo:"बाकी",mileBasis:"Source series के daily data का योग, तक",live:"Live",block:"Block",gas:"Gas",liveUnavailable:"Live block अभी नहीं मिल रहा (Base RPC)। नीचे का daily data ठीक है।",asOf:"as of",utcDay:"UTC दिन",weeklyTitle:"Base साप्ताहिक recap",txWord:"Transactions",daaAvg:"Active addresses (daily avg)",vsPrev7:"पिछले 7 दिनों से",metricWord:"Metric",rangeWord:"Range",zoomWord:"Zoom",languageWord:"भाषा",posterPreview:"Poster preview",viewsWord:"View",mapPeriodWord:"Map period",listPeriodWord:"List period",postStyleWord:"Post style",posterBgWord:"Poster background",posterSizeWord:"Poster size",modeWord:"2D या 3D",searchNoResults:"कोई app नहीं मिला",posterTitle:"आंकड़ों में Base",finalDay:"final दिन"},
+zh:{dark:"深色",light:"浅色",today:"今天",resetView:"重置视图",hideAll:"隐藏全部应用",searchApps:"搜索应用",short:"简短",dataHeavy:"数据版",story:"故事版",white:"白色",black:"黑色",blue:"蓝色",square:"方形",downloadPoster:"下载海报",downloaded:"海报已下载。",downloadFail:"下载失败。长按预览保存。",copied:"已复制。",copyFail:"复制失败。文本已选中，请长按或按 Ctrl+C。",noDataCopy:"数据仍在加载，暂无可复制内容。",loading:"正在加载实时数据…",loaded:"实时数据已加载",partial:"部分数据未能加载，已显示加载成功的部分。点刷新重试。",failed:"数据未能加载。检查连接后点刷新。",sectionError:"此部分未能加载。点刷新重试。",appsLoading:"应用费用加载中…",appsError:"应用费用未能加载。点刷新重试。",noApps:"没有匹配的应用。",final:"完整日",vsPrevDay:"较前一天",vsPrevPeriod:"较上一周期",last24h:"过去 24 小时",m_txcount:"交易量",m_daa:"活跃地址",m_tvl:"TVL / 总锁定价值",m_stables_mcap:"稳定币",m_fees:"链费用",m_txcosts:"交易成本中位数",m_throughput:"每秒 gas (Mgas/s)",m_app_revenue:"应用费用",dailyTx:"每日交易量",dexVol:"DEX 交易量",todayNote:"今天指 UTC 日历日至今（每小时）。数据截至",dailyOnlyNote:"仅每日更新，所以今天显示最新完整日，不编造每小时数据。",lastDays:"个完整日，最新",axisFrom:"y 轴起始于",dragHint:"拖动旋转 · 双指或滚动缩放",noRangeData:"此范围暂无数据。",appsCount:"个应用有费用",periodExplain:"周期越长，有费用的应用越多，所以数量会变化。",circleNote:"所有有费用的应用环绕 Base。圆圈大小 = 所选周期费用。点应用看详情。",top10:"前 10 应用",share:"占比",feesWord:"费用",noChange:"此周期来源不提供百分比变化",mileText:"总交易量",mileWay:"进度",mileTo:"到",mileGo:"还差",mileBasis:"来源序列每日数据之和，截至",live:"实时",block:"区块",gas:"Gas",liveUnavailable:"实时区块暂时不可用 (Base RPC)。下方每日数据仍可用。",asOf:"截至",utcDay:"UTC 日",weeklyTitle:"Base 每周回顾",txWord:"交易量",daaAvg:"活跃地址（日均）",vsPrev7:"较之前 7 天",metricWord:"指标",rangeWord:"范围",zoomWord:"缩放",languageWord:"语言",posterPreview:"海报预览",viewsWord:"视图",mapPeriodWord:"地图周期",listPeriodWord:"列表周期",postStyleWord:"帖子风格",posterBgWord:"海报背景",posterSizeWord:"海报尺寸",modeWord:"2D 或 3D",searchNoResults:"没有匹配的应用",posterTitle:"数字看 Base",finalDay:"完整日"},
+ko:{dark:"다크",light:"라이트",today:"오늘",resetView:"보기 초기화",hideAll:"앱 숨기기",searchApps:"앱 검색",short:"짧게",dataHeavy:"데이터 중심",story:"스토리",white:"흰색",black:"검정",blue:"파란색",square:"정사각형",downloadPoster:"포스터 다운로드",downloaded:"포스터가 다운로드됐습니다.",downloadFail:"다운로드 실패. 미리보기를 길게 눌러 저장하세요.",copied:"복사됐습니다.",copyFail:"복사 실패. 텍스트가 선택됐으니 길게 누르거나 Ctrl+C 하세요.",noDataCopy:"데이터 로딩 중이라 복사할 내용이 없습니다.",loading:"실시간 데이터 로딩 중…",loaded:"실시간 데이터 로드됨",partial:"일부 데이터를 불러오지 못했습니다. 불러온 부분만 표시합니다. 새로고침하세요.",failed:"데이터를 불러오지 못했습니다. 연결 확인 후 새로고침하세요.",sectionError:"이 섹션을 불러오지 못했습니다. 새로고침하세요.",appsLoading:"앱 수수료 로딩 중…",appsError:"앱 수수료를 불러오지 못했습니다. 새로고침하세요.",noApps:"일치하는 앱이 없습니다.",final:"확정",vsPrevDay:"전일 대비",vsPrevPeriod:"이전 기간 대비",last24h:"지난 24시간",m_txcount:"거래량",m_daa:"활성 주소",m_tvl:"TVL / 총 예치 가치",m_stables_mcap:"스테이블코인",m_fees:"체인 수수료",m_txcosts:"중간 거래 비용",m_throughput:"초당 가스 (Mgas/s)",m_app_revenue:"앱 수수료",dailyTx:"일일 거래량",dexVol:"DEX 거래량",todayNote:"오늘은 UTC 달력일 지금까지, 시간별입니다. 데이터 기준",dailyOnlyNote:"매일만 업데이트되어 오늘은 최근 확정일을 표시합니다.",lastDays:"확정일, 최근",axisFrom:"y축 시작",dragHint:"드래그 회전 · 핀치/스크롤 줌",noRangeData:"이 범위의 데이터가 없습니다.",appsCount:"개 앱 수수료 있음",periodExplain:"기간이 길수록 수수료 있는 앱이 많아 개수가 바뀝니다.",circleNote:"수수료 있는 모든 앱이 Base를 둘러쌉니다. 원 크기 = 선택 기간 수수료. 앱을 눌러보세요.",top10:"상위 10개 앱",share:"비중",feesWord:"수수료",noChange:"이 기간은 출처에서 변화율을 주지 않습니다",mileText:"총 거래량",mileWay:"진행",mileTo:"에서",mileGo:"남음",mileBasis:"출처 일별 데이터 합계, 기준",live:"실시간",block:"블록",gas:"가스",liveUnavailable:"실시간 블록을 가져올 수 없습니다 (Base RPC). 아래 일별 데이터는 정상입니다.",asOf:"기준",utcDay:"UTC 일",weeklyTitle:"Base 주간 요약",txWord:"거래량",daaAvg:"활성 주소 (일평균)",vsPrev7:"이전 7일 대비",metricWord:"지표",rangeWord:"범위",zoomWord:"줌",languageWord:"언어",posterPreview:"포스터 미리보기",viewsWord:"보기",mapPeriodWord:"지도 기간",listPeriodWord:"목록 기간",postStyleWord:"포스트 스타일",posterBgWord:"포스터 배경",posterSizeWord:"포스터 크기",modeWord:"2D 또는 3D",searchNoResults:"일치하는 앱 없음",posterTitle:"숫자로 보는 Base",finalDay:"확정일"},
+es:{dark:"Oscuro",light:"Claro",today:"Hoy",resetView:"Restablecer vista",hideAll:"Ocultar apps",searchApps:"Buscar apps",short:"Corto",dataHeavy:"Con datos",story:"Historia",white:"Blanco",black:"Negro",blue:"Azul",square:"Cuadrado",downloadPoster:"Descargar póster",downloaded:"Póster descargado.",downloadFail:"La descarga falló. Mantén pulsada la vista previa para guardarla.",copied:"Copiado.",copyFail:"No se pudo copiar. El texto está seleccionado, mantén pulsado o Ctrl+C.",noDataCopy:"Los datos aún cargan, nada que copiar todavía.",loading:"Cargando datos en vivo…",loaded:"Datos en vivo cargados",partial:"Algunos datos no cargaron. Se muestra lo que sí cargó. Toca Actualizar.",failed:"No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.",sectionError:"Esta sección no cargó. Toca Actualizar.",appsLoading:"Cargando comisiones de apps…",appsError:"No cargaron las comisiones. Toca Actualizar.",noApps:"Ninguna app coincide.",final:"final",vsPrevDay:"vs día anterior",vsPrevPeriod:"vs periodo anterior",last24h:"últimas 24 horas",m_txcount:"Transacciones",m_daa:"Direcciones activas",m_tvl:"TVL / Valor total asegurado",m_stables_mcap:"Stablecoins",m_fees:"Comisiones de la cadena",m_txcosts:"Coste medio por tx",m_throughput:"Gas por segundo (Mgas/s)",m_app_revenue:"Comisiones de apps",dailyTx:"Transacciones diarias",dexVol:"Volumen DEX",todayNote:"Hoy es el día UTC hasta ahora, por horas. Datos al",dailyOnlyNote:"se actualiza a diario, Hoy muestra el último día final.",lastDays:"días finales, último",axisFrom:"el eje y empieza en",dragHint:"Arrastra para girar · pellizca o desplaza para zoom",noRangeData:"Sin datos para este rango.",appsCount:"apps con comisiones",periodExplain:"El conteo cambia por periodo porque más apps ganan comisiones en ventanas largas.",circleNote:"Todas las apps con comisiones rodean Base. Tamaño = comisiones del periodo. Toca una app.",top10:"Top 10 apps",share:"cuota",feesWord:"comisiones",noChange:"la fuente no da cambio porcentual en este periodo",mileText:"transacciones totales",mileWay:"del camino de",mileTo:"a",mileGo:"restantes",mileBasis:"Suma de datos diarios de la serie hasta",live:"En vivo",block:"Bloque",gas:"Gas",liveUnavailable:"Bloque en vivo no disponible (Base RPC). Los datos diarios siguen bien.",asOf:"al",utcDay:"día UTC",weeklyTitle:"Resumen semanal Base",txWord:"Transacciones",daaAvg:"Direcciones activas (media diaria)",vsPrev7:"vs 7 días anteriores",metricWord:"Métrica",rangeWord:"Rango",zoomWord:"Zoom",languageWord:"Idioma",posterPreview:"Vista previa del póster",viewsWord:"Vistas",mapPeriodWord:"Periodo del mapa",listPeriodWord:"Periodo de la lista",postStyleWord:"Estilo de publicación",posterBgWord:"Fondo del póster",posterSizeWord:"Tamaño del póster",modeWord:"2D o 3D",searchNoResults:"Ninguna app coincide",posterTitle:"Base en números",finalDay:"día final"},
+ja:{dark:"ダーク",light:"ライト",today:"今日",resetView:"表示をリセット",hideAll:"アプリを隠す",searchApps:"アプリ検索",short:"短め",dataHeavy:"データ多め",story:"ストーリー",white:"白",black:"黒",blue:"青",square:"正方形",downloadPoster:"ポスターをダウンロード",downloaded:"ポスターをダウンロードしました。",downloadFail:"ダウンロード失敗。プレビューを長押しして保存してください。",copied:"コピーしました。",copyFail:"コピー失敗。テキスト選択中です。長押しまたは Ctrl+C。",noDataCopy:"データ読み込み中で、まだコピーできません。",loading:"ライブデータ読み込み中…",loaded:"ライブデータ読み込み完了",partial:"一部のデータが読み込めませんでした。読み込めた分を表示します。更新してください。",failed:"データを読み込めませんでした。接続を確認して更新してください。",sectionError:"このセクションを読み込めませんでした。更新してください。",appsLoading:"アプリ手数料読み込み中…",appsError:"アプリ手数料を読み込めませんでした。更新してください。",noApps:"一致するアプリがありません。",final:"確定",vsPrevDay:"前日比",vsPrevPeriod:"前期間比",last24h:"過去24時間",m_txcount:"取引数",m_daa:"アクティブアドレス",m_tvl:"TVL / 総預かり価値",m_stables_mcap:"ステーブルコイン",m_fees:"チェーン手数料",m_txcosts:"取引コスト中央値",m_throughput:"毎秒ガス (Mgas/s)",m_app_revenue:"アプリ手数料",dailyTx:"1日の取引数",dexVol:"DEX 出来高",todayNote:"今日は UTC の暦日ここまで、時間別。データ時点",dailyOnlyNote:"毎日更新のため、今日は最新の確定日を表示します。",lastDays:"確定日、最新",axisFrom:"y軸の開始",dragHint:"ドラッグで回転 · ピンチ/スクロールでズーム",noRangeData:"この期間のデータがありません。",appsCount:"アプリに手数料あり",periodExplain:"期間が長いほど手数料のあるアプリが増えるため数が変わります。",circleNote:"手数料のある全アプリが Base を囲みます。円の大きさ = 選択期間の手数料。アプリをタップ。",top10:"上位10アプリ",share:"シェア",feesWord:"手数料",noChange:"この期間は出典が変化率を出しません",mileText:"総取引数",mileWay:"の進み具合",mileTo:"から",mileGo:"残り",mileBasis:"出典シリーズの日次データ合計、時点",live:"ライブ",block:"ブロック",gas:"ガス",liveUnavailable:"ライブブロック取得不可 (Base RPC)。下の日次データは正常です。",asOf:"時点",utcDay:"UTC 日",weeklyTitle:"Base 週間まとめ",txWord:"取引数",daaAvg:"アクティブアドレス（日平均）",vsPrev7:"前7日比",metricWord:"指標",rangeWord:"期間",zoomWord:"ズーム",languageWord:"言語",posterPreview:"ポスタープレビュー",viewsWord:"表示",mapPeriodWord:"マップ期間",listPeriodWord:"リスト期間",postStyleWord:"投稿スタイル",posterBgWord:"ポスター背景",posterSizeWord:"ポスターサイズ",modeWord:"2D または 3D",searchNoResults:"一致するアプリなし",posterTitle:"数字で見る Base",finalDay:"確定日"},
+ar:{dark:"داكن",light:"فاتح",today:"اليوم",resetView:"إعادة العرض",hideAll:"إخفاء التطبيقات",searchApps:"بحث التطبيقات",short:"قصير",dataHeavy:"بيانات",story:"قصة",white:"أبيض",black:"أسود",blue:"أزرق",square:"مربع",downloadPoster:"تنزيل الملصق",downloaded:"تم تنزيل الملصق.",downloadFail:"فشل التنزيل. اضغط مطولا على المعاينة للحفظ.",copied:"تم النسخ.",copyFail:"فشل النسخ. النص محدد، اضغط مطولا أو Ctrl+C.",noDataCopy:"البيانات ما زالت تحمل، لا شيء للنسخ بعد.",loading:"جار تحميل البيانات المباشرة…",loaded:"تم تحميل البيانات المباشرة",partial:"بعض البيانات لم تحمل. المعروض ما حمل. اضغط تحديث.",failed:"تعذر تحميل البيانات. تحقق من الاتصال واضغط تحديث.",sectionError:"تعذر تحميل هذا القسم. اضغط تحديث.",appsLoading:"جار تحميل رسوم التطبيقات…",appsError:"تعذر تحميل رسوم التطبيقات. اضغط تحديث.",noApps:"لا تطبيق يطابق البحث.",final:"نهائي",vsPrevDay:"مقارنة باليوم السابق",vsPrevPeriod:"مقارنة بالفترة السابقة",last24h:"آخر 24 ساعة",m_txcount:"المعاملات",m_daa:"العناوين النشطة",m_tvl:"TVL / القيمة الإجمالية",m_stables_mcap:"العملات المستقرة",m_fees:"رسوم السلسلة",m_txcosts:"وسيط تكلفة المعاملة",m_throughput:"الغاز بالثانية (Mgas/s)",m_app_revenue:"رسوم التطبيقات",dailyTx:"المعاملات اليومية",dexVol:"حجم DEX",todayNote:"اليوم هو يوم UTC حتى الآن بالساعة. البيانات حتى",dailyOnlyNote:"يحدث يوميا، لذا اليوم يعرض آخر يوم نهائي.",lastDays:"أيام نهائية، الأحدث",axisFrom:"محور y يبدأ من",dragHint:"اسحب للتدوير · قرص أو مرر للتقريب",noRangeData:"لا بيانات لهذه الفترة.",appsCount:"تطبيق برسوم",periodExplain:"يتغير العدد حسب الفترة لأن تطبيقات أكثر تكسب رسوما في النوافذ الأطول.",circleNote:"كل التطبيقات برسوم حول Base. حجم الدائرة = رسوم الفترة. اضغط تطبيقا.",top10:"أفضل 10 تطبيقات",share:"حصة",feesWord:"رسوم",noChange:"المصدر لا يعطي نسبة تغير لهذه الفترة",mileText:"إجمالي المعاملات",mileWay:"من الطريق من",mileTo:"إلى",mileGo:"متبقي",mileBasis:"مجموع البيانات اليومية في السلسلة حتى",live:"مباشر",block:"الكتلة",gas:"الغاز",liveUnavailable:"الكتلة المباشرة غير متاحة (Base RPC). البيانات اليومية تعمل.",asOf:"حتى",utcDay:"يوم UTC",weeklyTitle:"ملخص Base الأسبوعي",txWord:"المعاملات",daaAvg:"العناوين النشطة (متوسط يومي)",vsPrev7:"مقارنة بآخر 7 أيام",metricWord:"المؤشر",rangeWord:"الفترة",zoomWord:"التقريب",languageWord:"اللغة",posterPreview:"معاينة الملصق",viewsWord:"العروض",mapPeriodWord:"فترة الخريطة",listPeriodWord:"فترة القائمة",postStyleWord:"أسلوب المنشور",posterBgWord:"خلفية الملصق",posterSizeWord:"حجم الملصق",modeWord:"2D أو 3D",searchNoResults:"لا تطبيق يطابق",posterTitle:"Base بالأرقام",finalDay:"يوم نهائي"},
+pt:{dark:"Escuro",light:"Claro",today:"Hoje",resetView:"Redefinir vista",hideAll:"Ocultar apps",searchApps:"Buscar apps",short:"Curto",dataHeavy:"Com dados",story:"História",white:"Branco",black:"Preto",blue:"Azul",square:"Quadrado",downloadPoster:"Baixar pôster",downloaded:"Pôster baixado.",downloadFail:"Download falhou. Pressione a prévia para salvar.",copied:"Copiado.",copyFail:"Não copiou. Texto selecionado, pressione ou Ctrl+C.",noDataCopy:"Dados ainda carregando, nada para copiar.",loading:"Carregando dados ao vivo…",loaded:"Dados ao vivo carregados",partial:"Alguns dados não carregaram. Mostrando o que carregou. Toque Atualizar.",failed:"Não foi possível carregar. Verifique a conexão e toque Atualizar.",sectionError:"Esta seção não carregou. Toque Atualizar.",appsLoading:"Carregando taxas de apps…",appsError:"Taxas de apps não carregaram. Toque Atualizar.",noApps:"Nenhum app corresponde.",final:"final",vsPrevDay:"vs dia anterior",vsPrevPeriod:"vs período anterior",last24h:"últimas 24 horas",m_txcount:"Transações",m_daa:"Endereços ativos",m_tvl:"TVL / Valor total assegurado",m_stables_mcap:"Stablecoins",m_fees:"Taxas da rede",m_txcosts:"Custo mediano por tx",m_throughput:"Gas por segundo (Mgas/s)",m_app_revenue:"Taxas de apps",dailyTx:"Transações diárias",dexVol:"Volume DEX",todayNote:"Hoje é o dia UTC até agora, por hora. Dados até",dailyOnlyNote:"atualiza diariamente, Hoje mostra o último dia final.",lastDays:"dias finais, último",axisFrom:"eixo y começa em",dragHint:"Arraste para girar · pinça ou role para zoom",noRangeData:"Sem dados neste período.",appsCount:"apps com taxas",periodExplain:"A contagem muda por período porque mais apps ganham taxas em janelas longas.",circleNote:"Todos os apps com taxas cercam a Base. Tamanho = taxas do período. Toque num app.",top10:"Top 10 apps",share:"fatia",feesWord:"taxas",noChange:"a fonte não dá variação percentual neste período",mileText:"transações totais",mileWay:"do caminho de",mileTo:"a",mileGo:"restantes",mileBasis:"Soma dos dados diários da série até",live:"Ao vivo",block:"Bloco",gas:"Gas",liveUnavailable:"Bloco ao vivo indisponível (Base RPC). Dados diários seguem ok.",asOf:"até",utcDay:"dia UTC",weeklyTitle:"Resumo semanal Base",txWord:"Transações",daaAvg:"Endereços ativos (média diária)",vsPrev7:"vs 7 dias anteriores",metricWord:"Métrica",rangeWord:"Período",zoomWord:"Zoom",languageWord:"Idioma",posterPreview:"Prévia do pôster",viewsWord:"Vistas",mapPeriodWord:"Período do mapa",listPeriodWord:"Período da lista",postStyleWord:"Estilo do post",posterBgWord:"Fundo do pôster",posterSizeWord:"Tamanho do pôster",modeWord:"2D ou 3D",searchNoResults:"Nenhum app corresponde",posterTitle:"Base em números",finalDay:"dia final"},
+fr:{dark:"Sombre",light:"Clair",today:"Aujourd'hui",resetView:"Réinitialiser la vue",hideAll:"Masquer les apps",searchApps:"Chercher des apps",short:"Court",dataHeavy:"Données",story:"Histoire",white:"Blanc",black:"Noir",blue:"Bleu",square:"Carré",downloadPoster:"Télécharger l'affiche",downloaded:"Affiche téléchargée.",downloadFail:"Téléchargement échoué. Appui long sur l'aperçu pour enregistrer.",copied:"Copié.",copyFail:"Copie échouée. Texte sélectionné, appui long ou Ctrl+C.",noDataCopy:"Données en cours de chargement, rien à copier.",loading:"Chargement des données en direct…",loaded:"Données en direct chargées",partial:"Certaines données n'ont pas chargé. Affichage de ce qui a chargé. Touchez Actualiser.",failed:"Données non chargées. Vérifiez la connexion et touchez Actualiser.",sectionError:"Cette section n'a pas chargé. Touchez Actualiser.",appsLoading:"Chargement des frais d'apps…",appsError:"Frais d'apps non chargés. Touchez Actualiser.",noApps:"Aucune app ne correspond.",final:"final",vsPrevDay:"vs jour précédent",vsPrevPeriod:"vs période précédente",last24h:"dernières 24 heures",m_txcount:"Transactions",m_daa:"Adresses actives",m_tvl:"TVL / Valeur totale sécurisée",m_stables_mcap:"Stablecoins",m_fees:"Frais de chaîne",m_txcosts:"Coût médian par tx",m_throughput:"Gas par seconde (Mgas/s)",m_app_revenue:"Frais d'apps",dailyTx:"Transactions quotidiennes",dexVol:"Volume DEX",todayNote:"Aujourd'hui est le jour UTC jusqu'ici, par heure. Données au",dailyOnlyNote:"mis à jour chaque jour, Aujourd'hui montre le dernier jour final.",lastDays:"jours finaux, dernier",axisFrom:"l'axe y commence à",dragHint:"Glisser pour tourner · pincer ou défiler pour zoomer",noRangeData:"Pas de données pour cette période.",appsCount:"apps avec frais",periodExplain:"Le nombre change selon la période car plus d'apps gagnent des frais sur de longues fenêtres.",circleNote:"Toutes les apps avec frais entourent Base. Taille = frais de la période. Touchez une app.",top10:"Top 10 apps",share:"part",feesWord:"frais",noChange:"la source ne donne pas de variation pour cette période",mileText:"transactions totales",mileWay:"du chemin de",mileTo:"à",mileGo:"restantes",mileBasis:"Somme des données quotidiennes de la série jusqu'au",live:"En direct",block:"Bloc",gas:"Gas",liveUnavailable:"Bloc en direct indisponible (Base RPC). Les données quotidiennes fonctionnent.",asOf:"au",utcDay:"jour UTC",weeklyTitle:"Résumé hebdomadaire Base",txWord:"Transactions",daaAvg:"Adresses actives (moyenne quotidienne)",vsPrev7:"vs 7 jours précédents",metricWord:"Métrique",rangeWord:"Période",zoomWord:"Zoom",languageWord:"Langue",posterPreview:"Aperçu de l'affiche",viewsWord:"Vues",mapPeriodWord:"Période de la carte",listPeriodWord:"Période de la liste",postStyleWord:"Style de publication",posterBgWord:"Fond de l'affiche",posterSizeWord:"Taille de l'affiche",modeWord:"2D ou 3D",searchNoResults:"Aucune app ne correspond",posterTitle:"Base en chiffres",finalDay:"jour final"}
 };
 const I18N={
  en:{refresh:"Refresh",dashboard:"Dashboard",weekly:"Weekly recap",liveLoading:"Live block and gas loading…",heroH:"Base in numbers",heroSub:"The latest final day beside today so far, live.",todayEst:"Today so far · live estimate",todayEstNote:"Estimate from hourly data plus new blocks. Official total comes later.",keyH:"Key numbers",keySub:"Latest final day unless a card says otherwise.",chartH:"Base over time",chartSub:"Pick a metric and range. 2D and 3D are yours to switch.",compH:"Daily transactions vs other chains",compSub:"Base against Ethereum, Arbitrum, Optimism and Polygon. In 3D, smallest in front, Base tallest at the back.",appsH:"Top apps by fees",showAll:"Show all apps",mileH:"Milestone",mileSub:"Total Base transactions toward the next billion.",postH:"Copy daily post",postSub:"Ready text in your language. Copy only — nothing posts automatically.",copy:"Copy daily post",posterH:"Poster download",posterSub:"White, black or blue. 16:9 or square, with the Base square logo.",weeklyH:"Weekly recap",weeklySub:"Last 7 final days against the 7 before.",copyWeekly:"Copy weekly recap",sourcesH:"Sources",srcGtp:"transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison (daily and hourly).",srcLlama:"top apps by fees, DEX volume.",srcRpc:"latest block, gas price and live transaction counting (mainnet.base.org).",srcBrand:"Base square logo and Basemark, used exactly as supplied.",footNote:"Numbers are fetched live in your browser from the sources above. Dates shown are the data dates, in UTC."},
- bn:{refresh:"Refresh",dashboard:"Dashboard",weekly:"সাপ্তাহিক recap",liveLoading:"Live block আর gas আসছে…",heroH:"সংখ্যায় Base",heroSub:"সর্বশেষ final দিন, পাশে আজ এখন পর্যন্ত live।",todayEst:"আজ এখন পর্যন্ত · live estimate",todayEstNote:"Hourly data আর নতুন block থেকে estimate। Official total পরে আসে।",keyH:"মূল সংখ্যা",keySub:"কার্ডে অন্য কিছু না লেখা থাকলে সর্বশেষ final দিন।",chartH:"সময়ের সাথে Base",chartSub:"Metric আর range বেছে নাও। 2D আর 3D নিজে বদলাতে পারো।",compH:"Daily transactions বনাম অন্য chain",compSub:"Ethereum, Arbitrum, Optimism আর Polygon-এর সাথে Base। 3D-তে ছোট সামনে, Base সবচেয়ে বড় পেছনে।",appsH:"Fees অনুযায়ী top apps",showAll:"সব apps দেখাও",mileH:"Milestone",mileSub:"পরের billion-এর দিকে মোট Base transactions।",postH:"Daily post copy করো",postSub:"তোমার ভাষায় ready text। শুধু copy — নিজে থেকে কিছু post হবে না।",copy:"Daily post copy করো",posterH:"Poster download",posterSub:"সাদা, কালো বা নীল। 16:9 বা square, Base square logo সহ।",weeklyH:"সাপ্তাহিক recap",weeklySub:"শেষ 7 final দিন বনাম তার আগের 7 দিন।",copyWeekly:"সাপ্তাহিক recap copy করো",sourcesH:"Sources",srcGtp:"transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison (daily আর hourly)।",srcLlama:"fees অনুযায়ী top apps, DEX volume।",srcRpc:"সর্বশেষ block, gas price আর live transaction গণনা (mainnet.base.org)।",srcBrand:"Base square logo আর Basemark, ঠিক যেভাবে দেওয়া হয়েছে।",footNote:"সংখ্যাগুলো তোমার browser-এ live আসে উপরের source থেকে। তারিখগুলো data-র তারিখ, UTC-তে।"},
- hi:{refresh:"Refresh",dashboard:"Dashboard",weekly:"साप्ताहिक recap",liveLoading:"Live block और gas आ रहा है…",heroH:"आंकड़ों में Base",heroSub:"आखिरी final दिन, साथ में आज अब तक live।",todayEst:"आज अब तक · live estimate",todayEstNote:"Hourly data और नए blocks से estimate। Official total बाद में आता है।",keyH:"मुख्य आंकड़े",keySub:"कार्ड पर कुछ और न लिखा हो तो आखिरी final दिन।",chartH:"समय के साथ Base",chartSub:"Metric और range चुनें। 2D और 3D बदल सकते हैं।",compH:"Daily transactions बनाम अन्य chains",compSub:"Ethereum, Arbitrum, Optimism और Polygon के साथ Base। 3D में छोटा आगे, Base सबसे ऊंचा पीछे।",appsH:"Fees के अनुसार top apps",showAll:"सभी apps दिखाएं",mileH:"Milestone",mileSub:"अगले billion की ओर कुल Base transactions।",postH:"Daily post copy करें",postSub:"आपकी भाषा में ready text। सिर्फ copy — अपने आप कुछ post नहीं होगा।",copy:"Daily post copy करें",posterH:"Poster download",posterSub:"सफेद, काला या नीला। 16:9 या square, Base square logo के साथ।",weeklyH:"साप्ताहिक recap",weeklySub:"आखिरी 7 final दिन बनाम उससे पहले के 7 दिन।",copyWeekly:"साप्ताहिक recap copy करें",sourcesH:"Sources",srcGtp:"transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison।",srcLlama:"fees के अनुसार top apps, DEX volume।",srcRpc:"आखिरी block, gas price और live transaction गिनती (mainnet.base.org)।",srcBrand:"Base square logo और Basemark, जैसे दिए गए हैं।",footNote:"आंकड़े आपके browser में live आते हैं। तारीखें data की हैं, UTC में।"},
+ bn:{refresh:"রিফ্রেশ",dashboard:"ড্যাশবোর্ড",weekly:"সাপ্তাহিক recap",liveLoading:"Live block আর gas আসছে…",heroH:"সংখ্যায় Base",heroSub:"সর্বশেষ final দিন, পাশে আজ এখন পর্যন্ত live।",todayEst:"আজ এখন পর্যন্ত · live estimate",todayEstNote:"Hourly data আর নতুন block থেকে estimate। Official total পরে আসে।",keyH:"মূল সংখ্যা",keySub:"কার্ডে অন্য কিছু না লেখা থাকলে সর্বশেষ final দিন।",chartH:"সময়ের সাথে Base",chartSub:"Metric আর range বেছে নাও। 2D আর 3D নিজে বদলাতে পারো।",compH:"Daily transactions বনাম অন্য chain",compSub:"Ethereum, Arbitrum, Optimism আর Polygon-এর সাথে Base। 3D-তে ছোট সামনে, Base সবচেয়ে বড় পেছনে।",appsH:"Fees অনুযায়ী top apps",showAll:"সব apps দেখাও",mileH:"Milestone",mileSub:"পরের billion-এর দিকে মোট Base transactions।",postH:"Daily post copy করো",postSub:"তোমার ভাষায় ready text। শুধু copy — নিজে থেকে কিছু post হবে না।",copy:"Daily post copy করো",posterH:"Poster download",posterSub:"সাদা, কালো বা নীল। 16:9 বা square, Base square logo সহ।",weeklyH:"সাপ্তাহিক recap",weeklySub:"শেষ 7 final দিন বনাম তার আগের 7 দিন।",copyWeekly:"সাপ্তাহিক recap copy করো",sourcesH:"Sources",srcGtp:"transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison (daily আর hourly)।",srcLlama:"fees অনুযায়ী top apps, DEX volume।",srcRpc:"সর্বশেষ block, gas price আর live transaction গণনা (mainnet.base.org)।",srcBrand:"Base square logo আর Basemark, ঠিক যেভাবে দেওয়া হয়েছে।",footNote:"সংখ্যাগুলো তোমার browser-এ live আসে উপরের source থেকে। তারিখগুলো data-র তারিখ, UTC-তে।"},
+ hi:{refresh:"रिफ्रेश",dashboard:"डैशबोर्ड",weekly:"साप्ताहिक recap",liveLoading:"Live block और gas आ रहा है…",heroH:"आंकड़ों में Base",heroSub:"आखिरी final दिन, साथ में आज अब तक live।",todayEst:"आज अब तक · live estimate",todayEstNote:"Hourly data और नए blocks से estimate। Official total बाद में आता है।",keyH:"मुख्य आंकड़े",keySub:"कार्ड पर कुछ और न लिखा हो तो आखिरी final दिन।",chartH:"समय के साथ Base",chartSub:"Metric और range चुनें। 2D और 3D बदल सकते हैं।",compH:"Daily transactions बनाम अन्य chains",compSub:"Ethereum, Arbitrum, Optimism और Polygon के साथ Base। 3D में छोटा आगे, Base सबसे ऊंचा पीछे।",appsH:"Fees के अनुसार top apps",showAll:"सभी apps दिखाएं",mileH:"Milestone",mileSub:"अगले billion की ओर कुल Base transactions।",postH:"Daily post copy करें",postSub:"आपकी भाषा में ready text। सिर्फ copy — अपने आप कुछ post नहीं होगा।",copy:"Daily post copy करें",posterH:"Poster download",posterSub:"सफेद, काला या नीला। 16:9 या square, Base square logo के साथ।",weeklyH:"साप्ताहिक recap",weeklySub:"आखिरी 7 final दिन बनाम उससे पहले के 7 दिन।",copyWeekly:"साप्ताहिक recap copy करें",sourcesH:"Sources",srcGtp:"transactions, active addresses, TVL, stablecoins, chain fees, median tx cost, gas per second, app fees, chain comparison।",srcLlama:"fees के अनुसार top apps, DEX volume।",srcRpc:"आखिरी block, gas price और live transaction गिनती (mainnet.base.org)।",srcBrand:"Base square logo और Basemark, जैसे दिए गए हैं।",footNote:"आंकड़े आपके browser में live आते हैं। तारीखें data की हैं, UTC में।"},
  zh:{refresh:"刷新",dashboard:"仪表盘",weekly:"每周回顾",liveLoading:"正在加载实时区块和 gas…",heroH:"数字看 Base",heroSub:"最新完整日与今日至今的实时数据。",todayEst:"今日至今 · 实时估算",todayEstNote:"根据每小时数据和新区块估算。官方总数稍后公布。",keyH:"关键数字",keySub:"除非卡片另有说明，均为最新完整日。",chartH:"Base 走势",chartSub:"选择指标和范围，可切换 2D 和 3D。",compH:"每日交易量对比其他链",compSub:"Base 对比 Ethereum、Arbitrum、Optimism 和 Polygon。3D 中小的在前，Base 最高在后。",appsH:"按费用排名的热门应用",showAll:"显示全部应用",mileH:"里程碑",mileSub:"Base 总交易量迈向下一个十亿。",postH:"复制每日帖子",postSub:"你的语言的现成文本。仅复制，不会自动发布。",copy:"复制每日帖子",posterH:"下载海报",posterSub:"白色、黑色或蓝色。16:9 或方形，带 Base 方形标志。",weeklyH:"每周回顾",weeklySub:"最近 7 个完整日对比之前 7 天。",copyWeekly:"复制每周回顾",sourcesH:"数据来源",srcGtp:"交易量、活跃地址、TVL、稳定币、链费用、交易成本中位数、每秒 gas、应用费用、链对比。",srcLlama:"按费用排名的应用、DEX 交易量。",srcRpc:"最新区块、gas 价格和实时交易计数 (mainnet.base.org)。",srcBrand:"Base 方形标志和 Basemark，原样使用。",footNote:"数字在浏览器中实时获取。日期为数据日期（UTC）。"},
  ko:{refresh:"새로고침",dashboard:"대시보드",weekly:"주간 요약",liveLoading:"실시간 블록과 가스 불러오는 중…",heroH:"숫자로 보는 Base",heroSub:"최근 확정일과 오늘 지금까지의 실시간 수치.",todayEst:"오늘 지금까지 · 실시간 추정",todayEstNote:"시간별 데이터와 새 블록으로 추정한 값입니다. 공식 합계는 나중에 나옵니다.",keyH:"핵심 수치",keySub:"카드에 달리 적히지 않았다면 최근 확정일 기준입니다.",chartH:"시간에 따른 Base",chartSub:"지표와 범위를 고르세요. 2D와 3D를 바꿀 수 있습니다.",compH:"일일 거래량 vs 다른 체인",compSub:"Ethereum, Arbitrum, Optimism, Polygon과 비교한 Base. 3D에서는 작은 것이 앞, Base가 가장 높게 뒤에 있습니다.",appsH:"수수료 기준 상위 앱",showAll:"모든 앱 보기",mileH:"마일스톤",mileSub:"다음 10억을 향한 Base 총 거래량.",postH:"데일리 포스트 복사",postSub:"선택한 언어로 준비된 텍스트. 복사만 하며 자동 게시되지 않습니다.",copy:"데일리 포스트 복사",posterH:"포스터 다운로드",posterSub:"흰색, 검정 또는 파란색. 16:9 또는 정사각형, Base 사각 로고 포함.",weeklyH:"주간 요약",weeklySub:"최근 7개 확정일과 그 이전 7일 비교.",copyWeekly:"주간 요약 복사",sourcesH:"출처",srcGtp:"거래량, 활성 주소, TVL, 스테이블코인, 체인 수수료, 중간 거래 비용, 초당 가스, 앱 수수료, 체인 비교.",srcLlama:"수수료 기준 상위 앱, DEX 거래량.",srcRpc:"최신 블록, 가스 가격, 실시간 거래 카운트 (mainnet.base.org).",srcBrand:"공식 Base 사각 로고와 Basemark를 그대로 사용.",footNote:"수치는 브라우저에서 실시간으로 가져옵니다. 날짜는 UTC 기준 데이터 날짜입니다."},
  es:{refresh:"Actualizar",dashboard:"Panel",weekly:"Resumen semanal",liveLoading:"Cargando bloque y gas en vivo…",heroH:"Base en números",heroSub:"El último día final junto a hoy hasta ahora, en vivo.",todayEst:"Hoy hasta ahora · estimación en vivo",todayEstNote:"Estimación con datos por hora y bloques nuevos. El total oficial llega después.",keyH:"Cifras clave",keySub:"Último día final salvo que la tarjeta diga otra cosa.",chartH:"Base en el tiempo",chartSub:"Elige métrica y rango. Puedes cambiar entre 2D y 3D.",compH:"Transacciones diarias vs otras cadenas",compSub:"Base frente a Ethereum, Arbitrum, Optimism y Polygon. En 3D, el más pequeño delante y Base, el más alto, detrás.",appsH:"Apps principales por comisiones",showAll:"Mostrar todas las apps",mileH:"Hito",mileSub:"Transacciones totales de Base hacia el próximo mil millones.",postH:"Copiar publicación diaria",postSub:"Texto listo en tu idioma. Solo copiar, nada se publica solo.",copy:"Copiar publicación diaria",posterH:"Descargar póster",posterSub:"Blanco, negro o azul. 16:9 o cuadrado, con el logo cuadrado de Base.",weeklyH:"Resumen semanal",weeklySub:"Últimos 7 días finales frente a los 7 anteriores.",copyWeekly:"Copiar resumen semanal",sourcesH:"Fuentes",srcGtp:"transacciones, direcciones activas, TVL, stablecoins, comisiones de la cadena, coste medio por tx, gas por segundo, comisiones de apps y comparación de cadenas.",srcLlama:"apps por comisiones y volumen DEX.",srcRpc:"último bloque, precio del gas y conteo en vivo (mainnet.base.org).",srcBrand:"logo cuadrado de Base y Basemark oficiales, tal como se entregaron.",footNote:"Las cifras se cargan en vivo en tu navegador. Las fechas son las de los datos, en UTC."},
@@ -92,7 +92,7 @@ const POST_I18N={
 };
 /* ---------- data loading: independent sections, timeout + retry ---------- */
 async function fetchJSON(url,timeoutMs){
- const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs||15000);
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs||9000);
  try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error(url+" "+r.status);return await r.json()}
  finally{clearTimeout(timer)}
 }
@@ -124,18 +124,23 @@ async function loadData(){
  await Promise.allSettled(jobs);
  if(seq!==loadSeq)return;
  const failed=Object.keys(state.errors).length,ok=Object.keys(state.loaded).length;
- const time=new Date().toLocaleTimeString(LOCALE[lang]||[],{hour:"numeric",minute:"2-digit"});
- $("#status").textContent=!ok?T("failed"):failed?T("partial"):`${T("loaded")} · ${time}`;
+ state.statusKey=!ok?"failed":failed?"partial":"loaded";state.statusTime=Date.now();
+ renderStatus();
  renderAll();
 }
+function renderStatus(){if(!state.statusKey)return;const time=state.statusTime?new Date(state.statusTime).toLocaleTimeString(LOCALE[lang]||[],{hour:"numeric",minute:"2-digit"}):"";
+ $("#status").textContent=state.statusKey==="loaded"?`${T("loaded")} · ${time}`:T(state.statusKey)}
 function latest(metric,chain){const s=state.series[(chain||"base")+":"+metric]||[];return s[s.length-1]||null}
 function prevOf(metric,chain){const s=state.series[(chain||"base")+":"+metric]||[];return s[s.length-2]||null}
-function renderAll(){renderHero();renderCards();drawMain();drawComp();renderApps();renderMilestone();renderPost();renderWeekly();drawPoster()}
+let renderTimer=null;
+function renderAll(){clearTimeout(renderTimer);renderTimer=setTimeout(()=>{renderHero();renderCards();drawMain();drawComp();renderApps();renderMilestone();renderPost();renderWeekly();drawPoster()},60)}
 /* ---------- hero + live counter (monotonic, no double count) ---------- */
 function utcDayStart(now){return Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())}
+function persistLive(){if(state.liveValue!=null)store.set("bd-live-hwm",JSON.stringify({day:state.liveDay,value:Math.floor(state.liveValue),block:state.lastBlock}))}
+function storedLive(dayKey){try{const o=JSON.parse(store.get("bd-live-hwm")||"null");return o&&o.day===dayKey&&isFinite(o.value)?o.value:null}catch(e){return null}}
 function seedLiveCounter(){
  const now=new Date(),start=utcDayStart(now),dayKey=start;
- if(state.liveDay!==dayKey){state.liveDay=dayKey;state.liveValue=null}
+ if(state.liveDay!==dayKey){state.liveDay=dayKey;state.liveValue=storedLive(dayKey)}
  const hrs=(state.hourly.txcount||[]).filter(d=>d.t>=start&&d.t<start+86400000);
  if(!hrs.length)return;
  const sum=hrs.reduce((a,d)=>a+d.v,0);
@@ -143,11 +148,25 @@ function seedLiveCounter(){
  const recent=hrs.slice(-3);const ratePerMs=recent.length?recent.reduce((a,d)=>a+d.v,0)/(recent.length*3600000):0;
  const gapMs=Math.max(0,Math.min(Date.now()-lastHourEnd,3*3600000));
  const candidate=sum+ratePerMs*gapMs;
- if(state.liveValue==null||candidate>state.liveValue)state.liveValue=candidate;
+ const stored=storedLive(dayKey);
+ const best=Math.max(candidate,stored||0,state.liveValue||0);
+ state.liveValue=best;persistLive();
  updateLiveCounter(lastHourEnd);
 }
+let liveAnim=null,liveShown=null;
 function updateLiveCounter(asOf){
- if(state.liveValue!=null)$("#heroLive").textContent=fmtInt(state.liveValue);
+ if(state.liveValue!=null){
+  const target=state.liveValue;
+  if(liveShown==null||target<liveShown){liveShown=target;$("#heroLive").textContent=fmtInt(target)}
+  else if(target>liveShown&&!liveAnim){
+   const step=()=>{const diff=target-liveShown;
+    if(diff<=1){liveShown=target;liveAnim=null;$("#heroLive").textContent=fmtInt(target);return}
+    liveShown+=Math.max(1,diff/28);$("#heroLive").textContent=fmtInt(liveShown);
+    liveAnim=setTimeout(step,90)};
+   liveAnim=setTimeout(step,90);
+  }
+  persistLive();
+ }
  const note=$("#heroLiveNote");
  if(note)note.textContent=`${T("todayEstNote")} ${T("utcDay")} · ${T("asOf")} ${fmtTimeUTC(asOf||Date.now())}.`;
 }
@@ -189,7 +208,7 @@ function setupCanvas(cv){
 function axisFmt(v){if(!isFinite(v))return"—";const a=Math.abs(v);
  if(a>=1e9)return(v/1e9).toFixed(1)+"B";if(a>=1e6)return(v/1e6).toFixed(1)+"M";
  if(a>=1e3)return(v/1e3).toFixed(0)+"K";if(a>0&&a<1)return v.toFixed(4);
- return Math.round(v).toLocaleString(LOCALE[lang]||"en-US")}
+ return Math.round(v).toLocaleString("en-US")}
 function clearChartHandlers(cv,tip){
  cv.onpointermove=cv.onpointerleave=cv.onpointerdown=cv.onpointerup=cv.onpointercancel=null;
  cv.onwheel=cv.ontouchmove=cv.ontouchend=cv.onclick=null;
@@ -203,10 +222,10 @@ function draw2D(cv,tip,seriesList,fmt,zeroBase){
  ctx.font="12px Inter, system-ui, sans-serif";
  if(!all.length){ctx.fillStyle=dark?"#fff":"#000";ctx.fillText(T("noRangeData"),24,44);return}
  let min=Math.min(...all.map(d=>d.v)),max=Math.max(...all.map(d=>d.v));
- if(zeroBase)min=Math.min(0,min);
- else{const pad=(max-min)*0.08||Math.abs(max)*0.05||1;min-=pad;max+=pad}
+ if(zeroBase){min=Math.min(0,min);max+=(max-min)*0.07||1}
+ else{const pad=(max-min)*0.08||Math.abs(max)*0.05||1;min-=pad;max+=pad*1.8}
  if(min===max){min*=0.9;max*=1.1}
- const padL=70,padR=20,padT=26,padB=44;
+ const padL=70,padR=20,padT=36,padB=44;
  const t0=Math.min(...all.map(d=>d.t)),t1=Math.max(...all.map(d=>d.t));
  const X=t=>padL+(t-t0)/((t1-t0)||1)*(w-padL-padR);
  const Y=v=>padT+(max-v)/(max-min)*(h-padT-padB);
@@ -216,7 +235,8 @@ function draw2D(cv,tip,seriesList,fmt,zeroBase){
   ctx.globalAlpha=1;ctx.fillText(axisFmt(v),8,y+4);ctx.globalAlpha=.25}
  ctx.globalAlpha=1;
  const ticks=5;
- for(let i=0;i<ticks;i++){const t=t0+(t1-t0)*i/(ticks-1);const label=fmtDate(t);
+ const hourlyAxis=(t1-t0)<=36*3600000;
+ for(let i=0;i<ticks;i++){const t=t0+(t1-t0)*i/(ticks-1);const label=hourlyAxis?fmtTimeUTC(t):fmtDate(t);
   const x=X(t);ctx.fillText(label,Math.max(padL,Math.min(x-ctx.measureText(label).width/2,w-padR-ctx.measureText(label).width)),h-14)}
  for(const s of seriesList){if(!s.pts.length)continue;
   if(seriesList.length===1){ctx.beginPath();
@@ -258,8 +278,8 @@ function draw3D(cv,tip,seriesList,fmt,view){
  const max=Math.max(...all.map(d=>d.v))||1;
  const t0=Math.min(...all.map(d=>d.t)),t1=Math.max(...all.map(d=>d.t));
  const lanes=seriesList.length;
- const plotW=w*0.86*view.zoom,plotH=h*0.58*view.zoom;
- const baseY=h*0.86,cx=w/2;
+ const plotW=w*0.80*view.zoom,plotH=h*0.50*view.zoom;
+ const baseY=h*0.80,cx=w/2;
  const laneGap=lanes>1?Math.min(46,h*0.075):0;
  const proj=(x,y,lane)=>{
   const lx=(x-.5)*plotW;
@@ -277,9 +297,10 @@ function draw3D(cv,tip,seriesList,fmt,view){
   a=proj(0,0,-0.7+i*(lanes+0.4)/10);b=proj(1,0,-0.7+i*(lanes+0.4)/10);
   ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);ctx.stroke();
  }
- ctx.fillStyle="#fff";
  for(let i=0;i<=4;i++){const v=max*i/4;const p=proj(0,i/4,lanes-1);
-  ctx.fillText(axisFmt(v),10,Math.max(16,p.sy));}
+  const txt=axisFmt(v),yy=Math.max(52,Math.min(h-52,p.sy));
+  ctx.fillStyle="rgba(0,0,0,.78)";ctx.fillRect(6,yy-12,ctx.measureText(txt).width+10,17);
+  ctx.fillStyle="#fff";ctx.fillText(txt,11,yy);}
  const order=seriesList.map((s,i)=>({s,i,depth:proj(.5,0,i).depth})).sort((a,b)=>b.depth-a.depth);
  const labels=[];
  for(const{s,i}of order){if(!s.pts.length)continue;
@@ -296,18 +317,25 @@ function draw3D(cv,tip,seriesList,fmt,view){
  }
  labels.sort((a,b)=>a.y-b.y);
  ctx.font="bold 13px Inter, system-ui, sans-serif";
- let lastY=-100;
+ let lastY=58;
+ for(const lb of labels){lb.y=Math.max(lastY,lb.y);lastY=lb.y+19}
+ for(let i=labels.length-1;i>=0;i--){labels[i].y=Math.min(labels[i].y,h-56-(labels.length-1-i)*19)}
  for(const lb of labels){
-  lb.y=Math.max(44,lb.y,lastY+17);lastY=lb.y;
   const tw=ctx.measureText(lb.text).width;
-  const x=Math.max(6,Math.min(lb.x-tw/2,w-tw-6));
-  ctx.fillStyle="#000";ctx.fillRect(x-4,lb.y-13,tw+8,18);
+  const x=Math.max(76,Math.min(lb.x-tw/2,w-tw-8));
+  ctx.fillStyle="rgba(0,0,0,.85)";ctx.fillRect(x-5,lb.y-14,tw+10,19);
+  ctx.strokeStyle=lb.color;ctx.strokeRect(x-5,lb.y-14,tw+10,19);
   ctx.fillStyle="#fff";ctx.fillText(lb.text,x,lb.y);
  }
  ctx.font="12px Inter, system-ui, sans-serif";ctx.fillStyle="#fff";
- ctx.fillText(fmtDate(t0),14,h-12);
- const e=fmtDate(t1);ctx.fillText(e,w-14-ctx.measureText(e).width,h-12);
- ctx.fillText(T("dragHint"),14,22);
+ const hourly3d=(t1-t0)<=36*3600000;
+ const x0=hourly3d?fmtTimeUTC(t0):fmtDate(t0),x1=hourly3d?fmtTimeUTC(t1):fmtDate(t1);
+ ctx.fillStyle="rgba(0,0,0,.78)";ctx.fillRect(10,h-28,ctx.measureText(x0).width+10,18);
+ ctx.fillRect(w-20-ctx.measureText(x1).width,h-28,ctx.measureText(x1).width+10,18);
+ ctx.fillStyle="#fff";ctx.fillText(x0,15,h-14);
+ ctx.fillText(x1,w-15-ctx.measureText(x1).width,h-14);
+ ctx.fillStyle="rgba(0,0,0,.85)";ctx.fillRect(10,10,ctx.measureText(T("dragHint")).width+14,22);
+ ctx.fillStyle="#fff";ctx.fillText(T("dragHint"),17,25);
 }
 function attach3DControls(cv,view,redraw){
  let drag=null,pinch=null;
@@ -330,8 +358,9 @@ function rangeNote(range,pts,hourly){
  }
  return `${range.replace("d","")} ${T("lastDays")} ${pts.length?fmtDate(pts[pts.length-1].t):"—"}.`;
 }
+let mainDrawSeq=0,posterSeq=0;
 function drawMain(){
- const m=state.metric;
+ const seq=++mainDrawSeq;const m=state.metric;
  const daily=state.series["base:"+m]||[],hourly=state.hourly[m]||[];
  let{pts,hourly:isHourly}=rangeData(daily,hourly,state.mainRange);
  let note="";
@@ -345,6 +374,8 @@ function drawMain(){
  $("#mainNote").textContent=note;
  $("#mainReset").hidden=state.mainMode!=="3d";
  $("#mainCanvas").setAttribute("aria-label",`${metricLabel(m)} ${state.mainRange} ${state.mainMode.toUpperCase()}`);
+ if(seq!==mainDrawSeq||m!==state.metric)return;
+ const sel=$("#metricSel");if(sel&&sel.value!==m)sel.value=m;
  const list=[{name:metricLabel(m),color:BLUE,pts}];
  if(state.mainMode==="3d"){draw3D($("#mainCanvas"),$("#mainTip"),list,v=>metricFmt(m,v),state.view3d.main);
   attach3DControls($("#mainCanvas"),state.view3d.main,drawMain)}
@@ -405,7 +436,7 @@ function appsForPeriod(period){
   const chKey={"1d":"change_1d","7d":"change_7dover7d","30d":null}[period];
   rows=state.feesApps.protocols.filter(p=>(p[key]||0)>0).map(p=>({
    name:p.displayName||p.name,logo:p.logo||"",fees:p[key],change:chKey&&isFinite(p[chKey])?p[chKey]:null}));
-  windowLabel=period==="1d"?T("last24h"):`${period} · ${T("asOf")} ${fmtDate(Date.now())}`;
+  windowLabel=period==="1d"?T("last24h"):`${T("asOf")} ${fmtDate(Date.now())}`;
  }
  rows.sort((a,b)=>b.fees-a.fees);
  const total=rows.reduce((a,r)=>a+r.fees,0);
@@ -420,6 +451,7 @@ function renderApps(){
  $("#appsSub").textContent=T("circleNote");
  if(state.errors.feesApps&&!rows.length)$("#appsCount").textContent=T("appsError");
  else if(!rows.length)$("#appsCount").textContent=T("appsLoading");
+ else if(q&&!matches.length)$("#appsCount").textContent=`${T("searchNoResults")} “${$("#appSearch").value.trim()}”. ${rows.length} ${T("appsCount")} · ${state.mapPeriod}.`;
  else $("#appsCount").textContent=`${rows.length} ${T("appsCount")} · ${state.mapPeriod}${rows[0].windowLabel?" · "+rows[0].windowLabel:""}${q?` · ${matches.length} / ${rows.length}`:""}. ${T("periodExplain")}`;
  const plane=$("#orbitPlane");plane.innerHTML="";
  const size=plane.parentElement.clientWidth||800;
@@ -452,19 +484,27 @@ function renderApps(){
    plane.appendChild(b);
    if(r.rank<=60){
     const s=document.createElement("span");s.className="app-rank";s.textContent=r.rank;
-    s.style.cssText=`left:${cx}%;top:calc(${cy}% - ${d/2+1}px);z-index:${101-ri};font-size:${Math.max(9,11*scale)}px`;
+    s.style.cssText=`left:${cx}%;top:calc(${cy}% - ${d/2+2}px);z-index:${220-ri};font-size:${Math.max(9,11*scale)}px`;
     plane.appendChild(s);
    }
    if(r.rank<=8||(state.mapZoom>=1.6&&r.rank<=24)){
     const s=document.createElement("span");s.className="app-name";s.textContent=r.name;
-    const below=y<50;
-    s.style.cssText=`left:${cx}%;top:calc(${cy}% ${below?"+":"-"} ${d/2+3}px);z-index:${102-ri};font-size:${Math.max(10,11*scale)}px;${below?"":"transform:translate(-50%,-100%)"}`;
+    const below=y<50;const lx=Math.max(9,Math.min(91,cx+(cx-50)*0.16));
+    s.dataset.lx=lx;s.dataset.ly=cy+(below?1:-1)*(d/2+4)/size*100;
+    s.style.cssText=`left:${lx}%;top:calc(${cy}% ${below?"+":"-"} ${d/2+4}px);z-index:${230-ri};font-size:${Math.max(10,11*scale)}px;${below?"":"transform:translate(-50%,-100%)"}`;
     plane.appendChild(s);
    }
   });
   idx+=cap;
  });
  wireLogoFallbacks(plane);
+ const nameEls=[...plane.querySelectorAll(".app-name")].sort((a,b)=>a.dataset.ly-b.dataset.ly);
+ for(let i=1;i<nameEls.length;i++){
+  const a=nameEls[i-1],b=nameEls[i];
+  if(Math.abs(a.dataset.lx-b.dataset.lx)<17&&Math.abs(a.dataset.ly-b.dataset.ly)<3.4){
+   b.dataset.ly=+a.dataset.ly+3.4;b.style.top=b.dataset.ly+"%";b.style.transform="translate(-50%,0)";
+  }
+ }
  applyMapTransform();
  renderTop10();renderAllApps(rows);
  if(state.selectedApp)showAppDetail(state.selectedApp,state.mapPeriod,true);
@@ -472,7 +512,7 @@ function renderApps(){
 function applyMapTransform(){
  const plane=$("#orbitPlane");
  if(state.mapMode==="3d"){
-  plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) rotateX(${38+state.view3d.map.pitch*22}deg) rotateZ(${state.view3d.map.yaw*28}deg) scale(${1.18*state.mapZoom})`;
+  plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) rotateX(${34+state.view3d.map.pitch*20}deg) rotateZ(${state.view3d.map.yaw*28}deg) scale(${1.42*state.mapZoom})`;
  }else{
   plane.style.transform=`translate(${state.mapPan.x}px,${state.mapPan.y}px) scale(${state.mapZoom})`;
  }
@@ -483,9 +523,10 @@ function showAppDetail(name,period,quiet){
  const el=$("#appDetail");
  if(!r){el.hidden=true;state.selectedApp=null;return}
  state.selectedApp=name;el.hidden=false;
- el.innerHTML=`<strong>${r.rank}. ${esc(r.name)}</strong> · ${esc(period)} ${esc(T("feesWord"))} <strong>${fmtUSD(r.fees)}</strong> · ${esc(T("share"))} ${r.share.toFixed(2)}%`+
+ el.innerHTML=`<span class="logo-cell detail-logo">${logoHTML(r)}</span><span><strong>${r.rank}. ${esc(r.name)}</strong> · ${esc(period)} ${esc(T("feesWord"))} <strong>${fmtUSD(r.fees)}</strong> · ${esc(T("share"))} ${r.share.toFixed(2)}%`+
   (r.change!=null?` · ${deltaHTML(r.change,T("vsPrevPeriod"))}`:` · ${esc(T("noChange"))}`)+
-  (r.windowLabel?` · ${esc(r.windowLabel)}`:"");
+  (r.windowLabel?` · ${esc(r.windowLabel)}`:"")+"</span>";
+ wireLogoFallbacks(el);
  if(!quiet)el.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function renderAllApps(rows){
@@ -505,7 +546,7 @@ function renderTop10(){
  $("#listH").textContent=`${T("top10")} · ${state.listPeriod}`;
  const el=$("#top10");
  if(!rows.length){el.innerHTML=`<li>${esc(state.errors.feesApps?T("appsError"):T("appsLoading"))}</li>`;return}
- el.innerHTML=rows.map(r=>`<li><span class="rank">${r.rank}</span><span class="logo-cell">${logoHTML(r)}</span><span class="nm">${esc(r.name)}</span><span class="fee">${fmtUSD(r.fees)}</span><span class="chg">${r.change!=null?deltaHTML(r.change,""):""}</span></li>`).join("");
+ el.innerHTML=rows.map(r=>`<li><span class="rank">${r.rank}</span><span class="logo-cell">${logoHTML(r)}</span><span class="nm">${esc(r.name)}</span><span class="fee">${fmtUSD(r.fees)}</span><span class="share-cell">${r.share.toFixed(2)}% ${esc(T("share"))}</span><span class="chg">${r.change!=null?deltaHTML(r.change,""):esc(T("noChange"))}</span></li>`).join("");
  wireLogoFallbacks(el);
 }
 /* ---------- milestone / post / weekly / poster ---------- */
@@ -557,7 +598,7 @@ function renderPost(){
   if(n.tvl!=null)bits.push(`${t.story5} ${fmtUSD(n.tvl)} (${n.tvlDate})`);
   if(n.st!=null)bits.push(`${t.story6} ${fmtUSD(n.st)} (${n.stDate})`);
   if(bits.length)txt+=`\n\n${bits.join(" ")}.`;
-  if(n.topApp)txt+=` ${t.story7} ${n.topApp} ${t.story8}`;
+  if(n.topApp){const lead=bits.length?t.story7.charAt(0).toUpperCase()+t.story7.slice(1):t.story7;txt+=`${bits.length?" ":" "}${lead} ${n.topApp} ${t.story8}`}
  }
  txt+="\n\nbasedashboard.me";
  $("#postText").value=txt;
@@ -599,6 +640,7 @@ function loadImg(src){return new Promise(res=>{
  if(logoImgs[src])return res(logoImgs[src]);
  const i=new Image();i.onload=()=>{logoImgs[src]=i;res(i)};i.onerror=()=>res(null);i.src=src})}
 async function drawPoster(forDownload){
+ const seq=forDownload?null:++posterSeq;
  const square=state.posterSize==="sq";
  const W=square?1080:1600,H=square?1080:900;
  const cv=forDownload?document.createElement("canvas"):$("#posterCanvas");
@@ -611,12 +653,13 @@ async function drawPoster(forDownload){
  const n=postNumbers();
  const logoSrc=bg==="blue"?"assets/Base_square_white.svg":"assets/Base_square_blue.svg";
  const logo=await loadImg(logoSrc);
+ if(seq!==null&&seq!==posterSeq)return cv;
  const pad=Math.round(W*0.07),ls=Math.round(W*0.07);
  const logoX=rtl?W-pad-ls:pad;
  if(logo){
-  if(bg==="black"){ctx.strokeStyle="#fff";ctx.lineWidth=4;
-   if(ctx.roundRect){ctx.beginPath();ctx.roundRect(logoX-6,pad-6,ls+12,ls+12,18);ctx.stroke()}
-   else ctx.strokeRect(logoX-6,pad-6,ls+12,ls+12)}
+  if(bg==="black"){ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=2;
+   if(ctx.roundRect){ctx.beginPath();ctx.roundRect(logoX-3,pad-3,ls+6,ls+6,Math.round(ls*.09));ctx.stroke()}
+   else ctx.strokeRect(logoX-3,pad-3,ls+6,ls+6)}
   ctx.drawImage(logo,logoX,pad,ls,ls);
  }
  ctx.textAlign=rtl?"right":"left";
@@ -633,6 +676,7 @@ async function drawPoster(forDownload){
   ["TVL",fmtUSD(n.tvl)],
   [metricLabel("stables_mcap"),fmtUSD(n.st)],
   [metricLabel("txcosts"),n.cost!=null?fmtCost(n.cost):"—"],
+  [T("top10")+" · 1d",n.topApp?`${n.topApp} ${fmtUSD(n.topAppFees)}`:"—"],
  ];
  const footerY=H-Math.round(H*0.09);
  const avail=footerY-y;
@@ -645,7 +689,7 @@ async function drawPoster(forDownload){
    ctx.fillText(v,tx,y+Math.round(W*0.032));y+=step;
   }
  }else{
-  const cols=[lines.slice(0,3),lines.slice(3)];
+  const cols=[lines.slice(0,3),lines.slice(3,6)];
   const colW=(W-pad*2)/2;
   cols.forEach((col,ci)=>{
    let cy=y;const step=avail/3;
@@ -700,26 +744,27 @@ async function pollLive(){
   const[blockHex,gasHex]=await Promise.all([rpc("eth_blockNumber"),rpc("eth_gasPrice")]);
   const block=parseInt(blockHex,16),gas=parseInt(gasHex,16)/1e9;
   const today=utcDayStart(new Date());
-  if(state.liveDay!==today){state.liveDay=today;state.liveValue=null;seedLiveCounter()}
+  if(state.liveDay!==today){state.liveDay=today;state.liveValue=storedLive(today);liveShown=null;seedLiveCounter()}
   if(state.lastBlock!=null&&block>state.lastBlock){
    const gap=block-state.lastBlock;
    let added=0;
-   if(gap<=12){
-    const counts=await Promise.all(
-     Array.from({length:gap},(_,i)=>rpc("eth_getBlockTransactionCountByNumber",["0x"+(state.lastBlock+1+i).toString(16)])
+   const fetchGap=Math.min(gap,240),counts=[];
+   for(let off=0;off<fetchGap;off+=30){
+    const batch=await Promise.all(
+     Array.from({length:Math.min(30,fetchGap-off)},(_,i)=>rpc("eth_getBlockTransactionCountByNumber",["0x"+(state.lastBlock+1+off+i).toString(16)])
       .then(h=>parseInt(h,16)).catch(()=>null)));
-    const ok=counts.filter(c=>isFinite(c));
-    added=ok.reduce((a,c)=>a+c,0)+(gap-ok.length)*state.txPerBlock;
-    if(ok.length)state.txPerBlock=added/gap;
-   }else{
-    added=gap*state.txPerBlock;
+    counts.push(...batch);
    }
+   const ok=counts.filter(c=>isFinite(c));
+   if(ok.length){const avg=ok.reduce((a,c)=>a+c,0)/ok.length;state.txPerBlock=avg;
+    added=ok.reduce((a,c)=>a+c,0)+(gap-ok.length)*avg}
+   else added=gap*state.txPerBlock;
    if(state.liveValue==null)seedLiveCounter();
-   if(state.liveValue!=null)state.liveValue+=added;
+   if(state.liveValue!=null){state.liveValue+=added;persistLive()}
    updateLiveCounter();
   }
   state.lastBlock=block;state.lastBlockTime=Date.now();
-  $("#liveText").textContent=`${T("live")} · ${T("block")} #${block.toLocaleString(LOCALE[lang]||"en-US")} · ${T("gas")} ${gas.toFixed(3)} gwei`;
+  $("#liveText").textContent=`${T("live")} · ${T("block")} #${block.toLocaleString("en-US")} · ${T("gas")} ${gas.toFixed(3)} gwei`;
  }catch(e){
   $("#liveText").textContent=T("liveUnavailable");
  }finally{state.polling=false}
@@ -742,6 +787,20 @@ function applyLang(){
  $$("#posterBg button").forEach(b=>b.textContent=T(b.dataset.bg));
  $$("#posterSize button").forEach(b=>b.textContent=b.dataset.size==="sq"?T("square"):"16:9");
  $("#posterDownload").textContent=T("downloadPoster");
+ $("#metricSel").setAttribute("aria-label",T("metricWord"));
+ $$(".ranges").forEach(c=>c.setAttribute("aria-label",T("rangeWord")));
+ $$(".mode").forEach(c=>c.setAttribute("aria-label",T("modeWord")));
+ $(".zoom").setAttribute("aria-label",T("zoomWord"));
+ $("#langSel").setAttribute("aria-label",T("languageWord"));
+ $("#posterCanvas").setAttribute("aria-label",T("posterPreview"));
+ $(".tabs").setAttribute("aria-label",T("viewsWord"));
+ $("#mapPeriods").setAttribute("aria-label",T("mapPeriodWord"));
+ $("#listPeriods").setAttribute("aria-label",T("listPeriodWord"));
+ $("#postStyles").setAttribute("aria-label",T("postStyleWord"));
+ $("#posterBg").setAttribute("aria-label",T("posterBgWord"));
+ $("#posterSize").setAttribute("aria-label",T("posterSizeWord"));
+ $("#copyNote").textContent="";$("#copyWeeklyNote").textContent="";$("#posterNote").textContent="";
+ renderStatus();
  buildSegs();
 }
 function applyTheme(){
@@ -781,15 +840,15 @@ function buildSegs(){
  $$("#postStyles button").forEach(b=>{
   b.classList.toggle("active",b.dataset.style===state.postStyle);
   b.setAttribute("aria-pressed",b.dataset.style===state.postStyle?"true":"false");
-  b.onclick=()=>{state.postStyle=b.dataset.style;store.set("bd-post-style",b.dataset.style);buildSegs();renderPost()}});
+  b.onclick=()=>{state.postStyle=b.dataset.style;store.set("bd-post-style",b.dataset.style);$("#copyNote").textContent="";buildSegs();renderPost()}});
  $$("#posterBg button").forEach(b=>{
   b.classList.toggle("active",b.dataset.bg===state.posterBg);
   b.setAttribute("aria-pressed",b.dataset.bg===state.posterBg?"true":"false");
-  b.onclick=()=>{state.posterBg=b.dataset.bg;store.set("bd-poster-bg",b.dataset.bg);buildSegs();drawPoster()}});
+  b.onclick=()=>{state.posterBg=b.dataset.bg;store.set("bd-poster-bg",b.dataset.bg);$("#posterNote").textContent="";buildSegs();drawPoster()}});
  $$("#posterSize button").forEach(b=>{
   b.classList.toggle("active",b.dataset.size===state.posterSize);
   b.setAttribute("aria-pressed",b.dataset.size===state.posterSize?"true":"false");
-  b.onclick=()=>{state.posterSize=b.dataset.size;store.set("bd-poster-size",b.dataset.size);buildSegs();drawPoster()}});
+  b.onclick=()=>{state.posterSize=b.dataset.size;store.set("bd-poster-size",b.dataset.size);$("#posterNote").textContent="";buildSegs();drawPoster()}});
 }
 function initControls(){
  buildSegs();
@@ -816,6 +875,7 @@ function initControls(){
  $("#mainReset").onclick=()=>{state.view3d.main={yaw:-.35,pitch:.55,zoom:1};drawMain()};
  $("#compReset").onclick=()=>{state.view3d.comp={yaw:-.35,pitch:.55,zoom:1};drawComp()};
  $("#metricSel").onchange=e=>{state.metric=e.target.value;store.set("bd-metric",state.metric);drawMain()};
+ $("#metricSel").addEventListener("input",e=>{state.metric=e.target.value;store.set("bd-metric",state.metric);drawMain()});
  let searchTimer;
  $("#appSearch").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>renderApps(),180)};
  $("#showAllBtn").onclick=()=>{state.showAll=!state.showAll;renderAllApps(appsForPeriod(state.mapPeriod))};
